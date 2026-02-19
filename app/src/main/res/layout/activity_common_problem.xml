@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/colorBackground"
+    android:orientation="vertical">
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="56dp" android:background="@color/colorWhite" android:elevation="4dp" android:gravity="center_vertical" android:paddingHorizontal="8dp">
+        <ImageView android:id="@+id/btnBack" android:layout_width="40dp" android:layout_height="40dp" android:padding="8dp" android:src="@drawable/ic_back" />
+        <TextView android:id="@+id/tvTitle" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Common Problem" android:textColor="@color/colorTextPrimary" android:textSize="18sp" android:textStyle="bold" android:layout_marginStart="8dp" />
+    </LinearLayout>
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:gravity="center" android:orientation="vertical" android:padding="32dp">
+        <ImageView android:layout_width="80dp" android:layout_height="80dp" android:background="@drawable/bg_circle_red" android:padding="20dp" android:src="@drawable/ic_emergency" />
+        <TextView android:id="@+id/tvDescription" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="24dp" android:gravity="center" android:text="Problem description" android:textColor="@color/colorTextSecondary" android:textSize="15sp" android:lineSpacingExtra="4dp" />
+    </LinearLayout>
+
+    <Button android:id="@+id/btnFindHelp" android:layout_width="match_parent" android:layout_height="52dp" android:layout_margin="16dp" android:background="@drawable/bg_button_blue" android:text="Find Help Nearby" android:textColor="@color/colorWhite" android:textSize="16sp" android:textAllCaps="false" />
+</LinearLayout>

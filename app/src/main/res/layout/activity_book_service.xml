@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/colorBackground"
+    android:orientation="vertical">
+
+    <LinearLayout android:layout_width="match_parent" android:layout_height="56dp" android:background="@color/colorWhite" android:elevation="4dp" android:gravity="center_vertical" android:paddingHorizontal="8dp">
+        <ImageView android:id="@+id/btnBack" android:layout_width="40dp" android:layout_height="40dp" android:padding="8dp" android:src="@drawable/ic_back" />
+        <TextView android:id="@+id/tvTitle" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Book Service" android:textColor="@color/colorTextPrimary" android:textSize="18sp" android:textStyle="bold" android:layout_marginStart="8dp" />
+    </LinearLayout>
+
+    <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
+
+            <TextView android:id="@+id/tvShopName" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Shop Name" android:textColor="@color/colorBlue" android:textSize="16sp" android:textStyle="bold" android:layout_marginBottom="16dp" />
+
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Vehicle Type" android:textColor="@color/colorTextPrimary" android:textSize="14sp" android:textStyle="bold" />
+            <EditText android:id="@+id/etVehicleType" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="4dp" android:background="@drawable/bg_input_field" android:hint="e.g. Car, Bike, Truck" android:paddingHorizontal="16dp" android:textSize="15sp" />
+
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="Issue Title" android:textColor="@color/colorTextPrimary" android:textSize="14sp" android:textStyle="bold" />
+            <EditText android:id="@+id/etIssueTitle" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="4dp" android:background="@drawable/bg_input_field" android:hint="e.g. Engine won\'t start" android:paddingHorizontal="16dp" android:textSize="15sp" />
+
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="Description (Optional)" android:textColor="@color/colorTextPrimary" android:textSize="14sp" android:textStyle="bold" />
+            <EditText android:id="@+id/etIssueDesc" android:layout_width="match_parent" android:layout_height="100dp" android:layout_marginTop="4dp" android:background="@drawable/bg_input_field" android:hint="Describe the issue..." android:gravity="top" android:padding="16dp" android:textSize="15sp" android:inputType="textMultiLine" />
+
+            <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="Payment Method" android:textColor="@color/colorTextPrimary" android:textSize="14sp" android:textStyle="bold" />
+            <Spinner android:id="@+id/spinnerPayment" android:layout_width="match_parent" android:layout_height="48dp" android:layout_marginTop="4dp" android:background="@drawable/bg_input_field" android:paddingHorizontal="12dp" />
+
+            <Button android:id="@+id/btnBook" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="24dp" android:background="@drawable/bg_button_blue" android:text="Book Now" android:textColor="@color/colorWhite" android:textSize="16sp" android:textAllCaps="false" />
+
+            <ProgressBar android:id="@+id/progressBar" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:layout_marginTop="16dp" android:visibility="gone" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

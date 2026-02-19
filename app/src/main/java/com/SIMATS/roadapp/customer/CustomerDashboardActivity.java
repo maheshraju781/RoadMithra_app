@@ -1,0 +1,182 @@
+package com.SIMATS.roadapp.customer;
+
+import android.content.Intent;
+import android.os.Bundle;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import androidx.appcompat.app.AppCompatActivity;
+
+import com.SIMATS.roadapp.LocationHelper;
+import com.SIMATS.roadapp.R;
+import com.SIMATS.roadapp.RoleSelectionActivity;
+import com.SIMATS.roadapp.SessionManager;
+
+public class CustomerDashboardActivity extends AppCompatActivity {
+    private SessionManager session;
+    private LocationHelper locationHelper;
+    
+    private final androidx.activity.result.ActivityResultLauncher<String> requestPermissionLauncher =
+        registerForActivityResult(new androidx.activity.result.contract.ActivityResultContracts.RequestPermission(), isGranted -> {
+            if (isGranted) {
+                recreate();
+            }
+        });
+
+    private final android.os.Handler refreshHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable refreshRunnable = new Runnable() {
+        @Override
+        public void run() {
+            updateDashboard();
+            refreshHandler.postDelayed(this, 30000); // 30 seconds
+        }
+    };
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_customer_dashboard);
+
+        session = new SessionManager(this);
+        locationHelper = new LocationHelper(this);
+
+        // Greeting
+        TextView tvGreeting = findViewById(R.id.tvGreeting);
+        tvGreeting.setText("Hello, " + session.getUserName() + " \uD83D\uDC4B");
+
+        // Get location
+        TextView tvLocation = findViewById(R.id.tvLocation);
+        if (locationHelper.hasLocationPermission()) {
+            locationHelper.getCurrentLocation(new LocationHelper.LocationListener() {
+                @Override
+                public void onLocationReceived(double latitude, double longitude, String address) {
+                    tvLocation.setText(address);
+                }
+
+                @Override
+                public void onLocationError(String error) {
+                    tvLocation.setText("Location unavailable");
+                }
+            });
+        } else {
+            requestPermissionLauncher.launch(android.Manifest.permission.ACCESS_FINE_LOCATION);
+        }
+
+
+
+        // Emergency button
+        findViewById(R.id.btnEmergency).setOnClickListener(v -> {
+            showVehicleTypeDialog(vehicleType -> {
+                Intent intent = new Intent(this, RequestAssistanceActivity.class);
+                intent.putExtra("vehicle_type", vehicleType);
+                intent.putExtra("is_emergency", true);
+                startActivity(intent);
+            });
+        });
+
+        // Service cards
+        findViewById(R.id.cardMechanic).setOnClickListener(v -> {
+            showVehicleTypeDialog(vehicleType -> {
+                Intent intent = new Intent(this, LocationSelectionActivity.class);
+                intent.putExtra("service_type", "mechanic");
+                intent.putExtra("vehicle_type", vehicleType);
+                startActivity(intent);
+            });
+        });
+
+        findViewById(R.id.cardSpares).setOnClickListener(v -> {
+            showVehicleTypeDialog(vehicleType -> {
+                Intent intent = new Intent(this, LocationSelectionActivity.class);
+                intent.putExtra("service_type", "spare_parts");
+                intent.putExtra("vehicle_type", vehicleType);
+                startActivity(intent);
+            });
+        });
+
+        // Common problems
+        findViewById(R.id.btnPuncture).setOnClickListener(v -> openCommonProblem("puncture"));
+        findViewById(R.id.btnBattery).setOnClickListener(v -> openCommonProblem("battery"));
+        findViewById(R.id.btnTowing).setOnClickListener(v -> openCommonProblem("towing"));
+
+        // View all bookings
+        findViewById(R.id.tvViewAll).setOnClickListener(v ->
+                startActivity(new Intent(this, OrderHistoryActivity.class)));
+
+        // Profile
+        findViewById(R.id.btnProfile).setOnClickListener(v -> {
+            new androidx.appcompat.app.AlertDialog.Builder(this)
+                    .setTitle("Profile")
+                    .setMessage("Name: " + session.getUserName() + "\nPhone: " + session.getUserPhone())
+                    .setPositiveButton("OK", null)
+                    .setNegativeButton("Logout", (d, w) -> {
+                        session.logout();
+                        Intent intent = new Intent(this, RoleSelectionActivity.class);
+                        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                        startActivity(intent);
+                    })
+                    .show();
+        });
+    }
+
+    private void updateDashboard() {
+        // Refresh location or status if needed
+        if (locationHelper.hasLocationPermission()) {
+            locationHelper.getCurrentLocation(new LocationHelper.LocationListener() {
+                @Override
+                public void onLocationReceived(double lat, double lng, String addr) {
+                    ((TextView) findViewById(R.id.tvLocation)).setText(addr);
+                }
+                @Override public void onLocationError(String e) {}
+            });
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        refreshHandler.post(refreshRunnable);
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        refreshHandler.removeCallbacks(refreshRunnable);
+    }
+
+    private void openCommonProblem(String type) {
+        showVehicleTypeDialog(vehicleType -> {
+            Intent intent = new Intent(this, LocationSelectionActivity.class);
+            intent.putExtra("service_type", "mechanic"); // Keeps flow going to LocationSelection
+            
+            // Map problem to shop type
+            String shopType = "mechanic";
+            switch (type) {
+                case "puncture": shopType = "puncture"; break;
+                case "battery": shopType = "battery_shop"; break;
+                case "towing": shopType = "towing"; break;
+            }
+            intent.putExtra("shop_type", shopType);
+            intent.putExtra("vehicle_type", vehicleType);
+            startActivity(intent);
+        });
+    }
+
+    private void showVehicleTypeDialog(VehicleSelectionCallback callback) {
+        androidx.appcompat.app.AlertDialog.Builder builder = new androidx.appcompat.app.AlertDialog.Builder(this);
+        builder.setTitle("Select Vehicle Type");
+        
+        String[] options = {"2 Wheeler", "4 Wheeler"};
+        builder.setItems(options, (dialog, which) -> {
+            String vehicleType = which == 0 ? "2_wheeler" : "4_wheeler";
+            callback.onVehicleSelected(vehicleType);
+        });
+        
+        builder.setNegativeButton("Cancel", null);
+        builder.show();
+    }
+
+    interface VehicleSelectionCallback {
+        void onVehicleSelected(String vehicleType);
+    }
+
+}

@@ -1,0 +1,119 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+    <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <uses-permission android:name="android.permission.CALL_PHONE" />
+
+    <!-- Declare that camera and telephony are not required for ChromeOS compatibility -->
+    <uses-feature android:name="android.hardware.camera" android:required="false" />
+    <uses-feature android:name="android.hardware.telephony" android:required="false" />
+
+    <queries>
+        <intent>
+            <action android:name="android.media.action.IMAGE_CAPTURE" />
+        </intent>
+    </queries>
+
+    <application
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.RoadApp"
+        android:usesCleartextTraffic="true"
+        tools:targetApi="31">
+
+        <meta-data
+            android:name="com.google.android.geo.API_KEY"
+            android:value="YOUR_GOOGLE_MAPS_API_KEY" />
+
+        <activity
+            android:name=".SplashActivity"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+
+        <activity android:name=".RoleSelectionActivity" />
+        <activity android:name=".MainActivity" />
+
+        <!-- Auth -->
+        <activity android:name=".auth.CustomerLoginActivity" />
+        <activity android:name=".auth.OtpVerifyActivity" />
+        <activity android:name=".auth.AdminLoginActivity" />
+        <activity android:name=".auth.OwnerLoginActivity" />
+        <activity android:name=".auth.OwnerRegisterActivity" />
+        <activity android:name=".auth.WorkerLoginActivity" />
+        <activity android:name=".worker.WorkerRegisterActivity" />
+
+        <!-- Customer -->
+        <activity android:name=".customer.CustomerDashboardActivity" />
+        <activity android:name=".customer.NearbyShopsActivity" />
+        <activity android:name=".customer.BookServiceActivity" />
+        <activity android:name=".customer.CartActivity" />
+        <activity android:name=".customer.CheckoutActivity" />
+        <activity android:name=".customer.OrderHistoryActivity" />
+        <activity android:name=".customer.TrackingActivity" />
+        <activity android:name=".customer.CommonProblemActivity" />
+        <activity android:name=".customer.RequestAssistanceActivity" />
+        
+        <!-- Enhanced Booking Flow Activities -->
+        <activity android:name=".customer.LocationSelectionActivity" />
+        <activity android:name=".customer.MechanicProblemActivity" />
+        <activity android:name=".customer.MechanicPhotoUploadActivity" />
+        <activity android:name=".customer.MechanicConfirmBookingActivity" />
+        <activity android:name=".customer.NearbySpareShopsActivity" />
+        <activity android:name=".customer.ShopPartsActivity" />
+        <activity android:name=".customer.CartSummaryActivity" />
+        <activity android:name=".customer.PaymentMethodActivity" />
+        <activity android:name=".customer.PaymentConfirmationActivity" />
+        <activity android:name=".customer.BookingSuccessActivity" />
+        <activity android:name=".customer.OrderSuccessActivity" />
+        <activity android:name=".customer.ShopDetailsActivity" />
+        <activity android:name=".customer.MechanicTrackingActivity" />
+
+        <!-- Owner -->
+        <activity android:name=".owner.OwnerDashboardActivity" />
+        <activity android:name=".owner.AllProductsActivity" />
+        <activity android:name=".owner.DeliveryStaffActivity" />
+        <activity android:name=".owner.AssignDeliveryActivity" />
+        <activity android:name=".owner.OrdersListActivity" />
+        <activity android:name=".owner.ManageServicesActivity" />
+        <activity android:name=".owner.ManageBookingsActivity" />
+
+        <!-- Worker -->
+        <activity android:name=".worker.WorkerDashboardActivity" />
+        <activity android:name=".worker.CustomerDetailsActivity" />
+
+        <!-- Admin -->
+        <activity android:name=".admin.AdminDashboardActivity" />
+        <activity android:name=".admin.ManageOwnersActivity" />
+        <activity android:name=".admin.ManageCustomersActivity" />
+        <activity android:name=".admin.ManageOrdersActivity" />
+        <activity android:name=".admin.ManageBookingsActivity" />
+        <activity android:name=".admin.ManageWorkersActivity" />
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.provider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
+    </application>
+</manifest>

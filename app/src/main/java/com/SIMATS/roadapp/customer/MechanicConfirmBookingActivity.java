@@ -1,0 +1,102 @@
+package com.SIMATS.roadapp.customer;
+
+import android.content.Intent;
+import android.os.Bundle;
+import android.view.View;
+import android.widget.ProgressBar;
+import android.widget.TextView;
+import android.widget.Toast;
+import androidx.appcompat.app.AppCompatActivity;
+import com.SIMATS.roadapp.network.AppConfig;
+import com.SIMATS.roadapp.R;
+import com.SIMATS.roadapp.SessionManager;
+import com.SIMATS.roadapp.network.VolleySingleton;
+import com.android.volley.Request;
+import com.android.volley.toolbox.StringRequest;
+import org.json.JSONObject;
+import java.util.HashMap;
+import java.util.Map;
+
+public class MechanicConfirmBookingActivity extends AppCompatActivity {
+    private ProgressBar progressBar;
+    private String shopName, vehicleType, problemType, problemDesc, address;
+    private int shopId;
+    private double lat, lng;
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_mechanic_confirm_booking);
+
+        shopId = getIntent().getIntExtra("shop_id", 0);
+        shopName = getIntent().getStringExtra("shop_name");
+        vehicleType = getIntent().getStringExtra("vehicle_type");
+        problemType = getIntent().getStringExtra("problem_type");
+        problemDesc = getIntent().getStringExtra("problem_description");
+        lat = getIntent().getDoubleExtra("latitude", 0);
+        lng = getIntent().getDoubleExtra("longitude", 0);
+        address = getIntent().getStringExtra("address");
+
+        progressBar = findViewById(R.id.progressBar);
+        ((TextView) findViewById(R.id.tvShopName)).setText(shopName);
+        ((TextView) findViewById(R.id.tvVehicleType)).setText(vehicleType);
+        ((TextView) findViewById(R.id.tvProblemType)).setText(problemType != null && !problemType.isEmpty() ? problemType : "Detailed below");
+        ((TextView) findViewById(R.id.tvAddress)).setText(address != null ? address : "No address provided");
+
+        findViewById(R.id.btnBack).setOnClickListener(v -> finish());
+        findViewById(R.id.btnBook).setOnClickListener(v -> confirmBooking());
+    }
+
+    private void confirmBooking() {
+        progressBar.setVisibility(View.VISIBLE);
+        SessionManager session = new SessionManager(this);
+        
+        String url = AppConfig.BOOK_MECHANIC;
+
+        StringRequest request = new StringRequest(Request.Method.POST, url,
+                response -> {
+                    progressBar.setVisibility(View.GONE);
+                    try {
+                        JSONObject json = new JSONObject(response);
+                        if (json.getBoolean("success")) {
+                            Toast.makeText(this, "Your mechanic is booked!", Toast.LENGTH_LONG).show();
+                            Intent intent = new Intent(this, MechanicTrackingActivity.class);
+                            intent.putExtra("booking_id", json.optInt("booking_id", 0));
+                            intent.putExtra("customer_lat", lat);
+                            intent.putExtra("customer_lng", lng);
+                            startActivity(intent);
+                            finish();
+                        } else {
+                            Toast.makeText(this, json.getString("message"), Toast.LENGTH_SHORT).show();
+                        }
+                    } catch (Exception e) {
+                        Toast.makeText(this, "Response processing error", Toast.LENGTH_SHORT).show();
+                    }
+                },
+                error -> {
+                    progressBar.setVisibility(View.GONE);
+                    String errorMsg = "Network error: " + (error.getMessage() != null ? error.getMessage() : error.toString());
+                    Toast.makeText(this, errorMsg, Toast.LENGTH_LONG).show();
+                }) {
+            @Override
+            protected Map<String, String> getParams() {
+                Map<String, String> params = new HashMap<>();
+                params.put("customer_id", String.valueOf(session.getUserId()));
+                params.put("shop_id", String.valueOf(shopId));
+                params.put("vehicle_type", vehicleType);
+                params.put("problem_type", problemType != null ? problemType : "Other");
+                params.put("problem_description", problemDesc);
+                params.put("customer_lat", String.valueOf(lat));
+                params.put("customer_lng", String.valueOf(lng));
+                params.put("customer_address", address);
+                params.put("customer_name", session.getUserName());
+                params.put("customer_phone", session.getUserPhone());
+                params.put("problem_unknown", getIntent().getBooleanExtra("problem_unknown", false) ? "1" : "0");
+                params.put("photos", "[]"); 
+                params.put("videos", "[]"); 
+                return params;
+            }
+        };
+        VolleySingleton.getInstance(this).addToRequestQueue(request);
+    }
+}
