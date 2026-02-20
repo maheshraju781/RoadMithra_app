@@ -54,6 +54,7 @@
                 android:hint="Password" android:inputType="textPassword"
                 android:paddingHorizontal="16dp" android:textSize="16sp" />
 
+            <!-- Specialization -->
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:layout_marginTop="20dp" android:text="Specialization"
                 android:textColor="@color/colorTextPrimary" android:textSize="14sp" android:textStyle="bold" />
@@ -62,24 +63,34 @@
                 android:layout_width="match_parent" android:layout_height="52dp"
                 android:layout_marginTop="8dp" android:background="@drawable/bg_input_field" />
 
-            <!-- Shop Selection -->
-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="20dp" android:text="Select Your Shop"
+            <!-- Shop Name (text entry, replaces the old shop spinner) -->
+            <TextView android:id="@+id/tvShopLabel"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:layout_marginTop="20dp" android:text="Enter Your Shop Name"
                 android:textColor="@color/colorTextPrimary" android:textSize="14sp" android:textStyle="bold" />
 
-            <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            <TextView android:id="@+id/tvShopHint"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="Select the shop you work for (required to appear in owner dashboard)"
+                android:text="Enter the name of your shop or business"
                 android:textColor="@color/colorTextSecondary" android:textSize="12sp" />
 
-            <Spinner android:id="@+id/spinnerShop"
+            <EditText android:id="@+id/etShopName"
                 android:layout_width="match_parent" android:layout_height="52dp"
-                android:layout_marginTop="8dp" android:background="@drawable/bg_input_field" />
+                android:layout_marginTop="8dp" android:background="@drawable/bg_input_field"
+                android:hint="Shop / Business Name"
+                android:inputType="textCapWords"
+                android:paddingHorizontal="16dp" android:textSize="16sp" />
+
+            <!-- Hidden: kept for backward compat, visibility GONE -->
+            <Spinner android:id="@+id/spinnerShop"
+                android:layout_width="match_parent" android:layout_height="0dp"
+                android:visibility="gone" />
 
             <ProgressBar android:id="@+id/shopLoading"
                 android:layout_width="wrap_content" android:layout_height="wrap_content"
                 android:layout_gravity="center" android:layout_marginTop="4dp"
-                android:visibility="visible" />
+                android:visibility="gone" />
 
             <Button android:id="@+id/btnRegister"
                 android:layout_width="match_parent" android:layout_height="52dp"

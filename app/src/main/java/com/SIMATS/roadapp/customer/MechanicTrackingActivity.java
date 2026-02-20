@@ -82,6 +82,14 @@ public class MechanicTrackingActivity extends AppCompatActivity implements OnMap
         // Back button
         findViewById(R.id.btnBack).setOnClickListener(v -> finish());
 
+        // Home button
+        findViewById(R.id.btnHome).setOnClickListener(v -> {
+            Intent intent = new Intent(this, CustomerDashboardActivity.class);
+            intent.setFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            startActivity(intent);
+            finish();
+        });
+
         // Call button
         btnCall.setOnClickListener(v -> {
             if (!mechanicPhone.isEmpty()) {
@@ -184,6 +192,14 @@ public class MechanicTrackingActivity extends AppCompatActivity implements OnMap
         line3.setBackgroundColor(grey);
 
         switch (status.toLowerCase()) {
+            case "pending":
+            case "accepted_by_owner":
+                // Still waiting for a mechanic worker to be assigned
+                tvMechanicName.setText("Searching for mechanic...");
+                tvReviewCount.setText("(Pending Assignment)");
+                break;
+
+            case "in_progress":
             case "working":
                 dotWorking.setBackgroundResource(R.drawable.bg_status_active);
                 tvWorking.setTextColor(textPurple);
@@ -191,23 +207,41 @@ public class MechanicTrackingActivity extends AppCompatActivity implements OnMap
                 line1.setBackgroundColor(purple);
                 line2.setBackgroundColor(purple);
                 line3.setBackgroundColor(purple);
-                // fall through
+                dotArrived.setBackgroundResource(R.drawable.bg_status_active);
+                tvArrived.setTextColor(textPurple);
+                dotOnWay.setBackgroundResource(R.drawable.bg_status_active);
+                tvOnWay.setTextColor(textPurple);
+                dotAccepted.setBackgroundResource(R.drawable.bg_status_active);
+                break;
+
             case "arrived":
                 dotArrived.setBackgroundResource(R.drawable.bg_status_active);
                 tvArrived.setTextColor(textPurple);
                 line1.setBackgroundColor(purple);
                 line2.setBackgroundColor(purple);
-                if (status.equalsIgnoreCase("arrived")) break;
-                // fall through
+                dotOnWay.setBackgroundResource(R.drawable.bg_status_active);
+                tvOnWay.setTextColor(textPurple);
+                dotAccepted.setBackgroundResource(R.drawable.bg_status_active);
+                break;
+
             case "on_the_way":
                 dotOnWay.setBackgroundResource(R.drawable.bg_status_active);
                 tvOnWay.setTextColor(textPurple);
                 tvOnWay.setTypeface(null, android.graphics.Typeface.BOLD);
                 line1.setBackgroundColor(purple);
-                // fall through
+                dotAccepted.setBackgroundResource(R.drawable.bg_status_active);
+                break;
+
+            case "assigned":
+                // Mechanic assigned but hasn't accepted yet
+                tvMechanicName.setText("Mechanic found! Waiting for acceptance...");
+                tvReviewCount.setText("(Waiting for confirmation)");
+                break;
+
             case "accepted":
             default:
                 dotAccepted.setBackgroundResource(R.drawable.bg_status_active);
+                tvReviewCount.setText("(Order Accepted)");
                 break;
         }
     }

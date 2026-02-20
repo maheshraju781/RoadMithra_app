@@ -266,17 +266,17 @@ switch ($action) {
                     (SELECT COUNT(*) FROM service_bookings WHERE worker_id = ? AND status = 'completed' AND DATE(booked_at) = ?) +
                     (SELECT COUNT(*) FROM mechanic_bookings WHERE worker_id = ? AND status = 'completed' AND DATE(created_at) = ?) as completed,
                     
-                    (SELECT COUNT(*) FROM service_bookings WHERE worker_id = ? AND status IN ('assigned') AND DATE(booked_at) = ?) +
-                    (SELECT COUNT(*) FROM mechanic_bookings WHERE worker_id = ? AND status IN ('assigned') AND DATE(created_at) = ?) as pending,
+                    (SELECT COUNT(*) FROM service_bookings WHERE worker_id = ? AND status = 'assigned') +
+                    (SELECT COUNT(*) FROM mechanic_bookings WHERE worker_id = ? AND status = 'assigned') as pending,
                     
-                    (SELECT COUNT(*) FROM service_bookings WHERE worker_id = ? AND status IN ('accepted','in_progress') AND DATE(booked_at) = ?) +
-                    (SELECT COUNT(*) FROM mechanic_bookings WHERE worker_id = ? AND status IN ('accepted','in_progress') AND DATE(created_at) = ?) as active
+                    (SELECT COUNT(*) FROM service_bookings WHERE worker_id = ? AND status IN ('accepted','on_the_way','arrived','in_progress')) +
+                    (SELECT COUNT(*) FROM mechanic_bookings WHERE worker_id = ? AND status IN ('accepted','on_the_way','arrived','in_progress')) as active
             ");
-            $statsStmt->bind_param("isisisisisisisis", 
+            $statsStmt->bind_param("isisisisiiii", 
                 $worker_id, $today, $worker_id, $today,
                 $worker_id, $today, $worker_id, $today,
-                $worker_id, $today, $worker_id, $today,
-                $worker_id, $today, $worker_id, $today
+                $worker_id, $worker_id,
+                $worker_id, $worker_id
             );
         } else {
             $statsStmt = $conn->prepare("SELECT COUNT(*) as total, SUM(CASE WHEN status = 'delivered' THEN 1 ELSE 0 END) as completed, SUM(CASE WHEN status = 'assigned' THEN 1 ELSE 0 END) as pending, SUM(CASE WHEN status = 'out_for_delivery' THEN 1 ELSE 0 END) as active FROM orders WHERE worker_id = ? AND DATE(ordered_at) = ?");

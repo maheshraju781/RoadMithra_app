@@ -14,10 +14,18 @@ if ($shop_id <= 0 && !in_array($action, ['get_dashboard', 'track_worker'])) {
 switch ($action) {
     // ====== WORKERS MANAGEMENT ======
     case 'get_workers':
-        $stmt = $conn->prepare("SELECT id, shop_id, name, worker_id, phone, type, is_available, latitude, longitude, 
-                                      CASE WHEN is_available = 1 THEN 'Available' ELSE 'Busy' END as status 
-                               FROM workers WHERE shop_id = ? AND is_approved = 1");
-        $stmt->bind_param("i", $shop_id);
+        $worker_type_filter = isset($_REQUEST['worker_type']) ? trim($_REQUEST['worker_type']) : '';
+        if (!empty($worker_type_filter)) {
+            $stmt = $conn->prepare("SELECT id, shop_id, name, worker_id, phone, type, is_available, latitude, longitude, 
+                                          CASE WHEN is_available = 1 THEN 'Available' ELSE 'Busy' END as status 
+                                   FROM workers WHERE shop_id = ? AND is_approved = 1 AND type = ?");
+            $stmt->bind_param("is", $shop_id, $worker_type_filter);
+        } else {
+            $stmt = $conn->prepare("SELECT id, shop_id, name, worker_id, phone, type, is_available, latitude, longitude, 
+                                          CASE WHEN is_available = 1 THEN 'Available' ELSE 'Busy' END as status 
+                                   FROM workers WHERE shop_id = ? AND is_approved = 1");
+            $stmt->bind_param("i", $shop_id);
+        }
         $stmt->execute();
         $result = $stmt->get_result();
         $workers = [];

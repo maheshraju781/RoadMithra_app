@@ -52,7 +52,7 @@
                 android:textSize="16sp"
                 android:textStyle="bold" />
 
-            <!-- Online Payment -->
+            <!-- Online Payment (UPI) -->
             <androidx.cardview.widget.CardView
                 android:id="@+id/cardOnline"
                 android:layout_width="match_parent"
@@ -84,7 +84,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Online Payment"
+                            android:text="UPI / Online"
                             android:textColor="@color/colorTextPrimary"
                             android:textSize="14sp"
                             android:textStyle="bold" />
@@ -92,13 +92,66 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="UPI, GPay, PhonePe, Cards"
+                            android:text="GPay, PhonePe, Paytm"
                             android:textColor="@color/colorTextSecondary"
                             android:textSize="12sp" />
                     </LinearLayout>
 
                     <RadioButton
                         android:id="@+id/rbOnline"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:clickable="false" />
+                </LinearLayout>
+            </androidx.cardview.widget.CardView>
+
+            <!-- Scanner Payment -->
+            <androidx.cardview.widget.CardView
+                android:id="@+id/cardScanner"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                app:cardCornerRadius="12dp"
+                app:cardElevation="2dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:padding="16dp">
+
+                    <ImageView
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:src="@drawable/ic_search"
+                        app:tint="@color/colorBlack" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="16dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Scanner"
+                            android:textColor="@color/colorTextPrimary"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="Scan QR Code to Pay"
+                            android:textColor="@color/colorTextSecondary"
+                            android:textSize="12sp" />
+                    </LinearLayout>
+
+                    <RadioButton
+                        android:id="@+id/rbScanner"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:clickable="false" />

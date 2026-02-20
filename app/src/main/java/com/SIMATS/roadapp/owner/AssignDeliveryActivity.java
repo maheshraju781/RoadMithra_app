@@ -42,7 +42,9 @@ public class AssignDeliveryActivity extends AppCompatActivity {
         if (bookingType == null) bookingType = "standard";
         assignType = (bookingId > 0) ? "booking" : "order";
 
-        ((TextView) findViewById(R.id.tvTitle)).setText("Select Worker");
+        ((TextView) findViewById(R.id.tvTitle)).setText(
+                "standard".equals(bookingType) || "order".equals(assignType) ? 
+                "Select Delivery Worker" : "Select Mechanic Worker");
         findViewById(R.id.btnBack).setOnClickListener(v -> finish());
 
         recyclerView = findViewById(R.id.rvItems);
@@ -54,7 +56,15 @@ public class AssignDeliveryActivity extends AppCompatActivity {
     }
 
     private void loadWorkers() {
-        String url = AppConfig.OWNER_API + "?action=get_workers&shop_id=" + session.getShopId();
+        // For mechanic bookings, only show mechanic workers; for orders, show delivery workers
+        String workerType = "";
+        if ("mechanic".equals(bookingType)) {
+            workerType = "mechanic";
+        } else if ("order".equals(assignType)) {
+            workerType = "delivery";
+        }
+        String url = AppConfig.OWNER_API + "?action=get_workers&shop_id=" + session.getShopId() 
+                     + (!workerType.isEmpty() ? "&worker_type=" + workerType : "");
         ProgressBar pb = findViewById(R.id.progressBar);
         pb.setVisibility(View.VISIBLE);
 

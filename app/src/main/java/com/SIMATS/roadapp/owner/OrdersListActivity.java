@@ -1,6 +1,7 @@
 package com.SIMATS.roadapp.owner;
 
 import android.content.Intent;
+import android.graphics.Color;
 import com.SIMATS.roadapp.R;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -37,6 +38,9 @@ public class OrdersListActivity extends AppCompatActivity {
         recyclerView.setLayoutManager(new LinearLayoutManager(this));
         adapter = new OrderAdapter();
         recyclerView.setAdapter(adapter);
+
+        // Hide search for now or implement search later
+        findViewById(R.id.etSearch).setVisibility(View.GONE);
 
         loadOrders();
     }
@@ -90,20 +94,26 @@ public class OrdersListActivity extends AppCompatActivity {
             try {
                 JSONObject order = orderList.get(position);
                 h.tvOrderId.setText("Order #" + order.getString("id"));
-                h.tvCustomer.setText("Customer: " + order.getString("customer_name_db"));
-                h.tvDetails.setText("Items: " + order.getInt("items_count") + " | Total: ₹" + order.getString("total_amount"));
-                h.tvTime.setText("Received: " + order.getString("ordered_at"));
+                h.tvCustomer.setText("Customer: " + order.optString("customer_name_db", "N/A"));
+                h.tvDetails.setText("Items: " + order.getInt("items_count") + " | Total: ₹" + order.optString("total_amount", "0"));
+                h.tvTime.setText("Received: " + order.optString("ordered_at", ""));
                 
-                String status = order.getString("status").toUpperCase();
-                h.tvStatus.setText(status);
-                h.tvStatus.setTextColor(getStatusColor(status));
+                String statusRaw = order.getString("status").toUpperCase();
+                String displayStatus = getDisplayStatus(statusRaw);
 
-                if ("PENDING".equals(status)) {
+                h.tvStatus.setText(displayStatus);
+                h.tvStatus.setTextColor(getStatusColor(displayStatus));
+
+                if ("PENDING".equals(statusRaw)) {
                     h.btnAssign.setVisibility(View.VISIBLE);
                     h.btnAssign.setOnClickListener(v -> {
                         Intent intent = new Intent(OrdersListActivity.this, AssignDeliveryActivity.class);
                         try {
+                            // Determine if this is a standard order for delivery or generic
+                            // Both are treated as orders for 'assign_order' type usually
                             intent.putExtra("order_id", order.getInt("id"));
+                            intent.putExtra("booking_table", "orders"); // AssignDeliveryActivity needs to know map
+                            intent.putExtra("assign_type", "order");
                             startActivity(intent);
                         } catch (Exception e) {}
                     });
@@ -116,12 +126,37 @@ public class OrdersListActivity extends AppCompatActivity {
         @Override
         public int getItemCount() { return orderList.size(); }
 
+        private String getDisplayStatus(String status) {
+            switch (status) {
+                case "PENDING": return "PENDING";
+                case "ASSIGNED": 
+                case "ACCEPTED_BY_OWNER":
+                    return "ACCEPTED";
+                case "CONFIRMED":
+                case "SHIPPED":
+                case "OUT_FOR_DELIVERY":
+                case "ON_THE_WAY":
+                case "ARRIVED":
+                case "START_WORK":
+                case "IN_PROGRESS":
+                    return "ON GOING";
+                case "DELIVERED":
+                case "COMPLETED":
+                case "COMPLETE_JOB":
+                     return "COMPLETED";
+                case "CANCELLED": return "CANCELLED";
+                default: return status;
+            }
+        }
+
         private int getStatusColor(String status) {
             switch (status) {
-                case "DELIVERED": return androidx.core.content.ContextCompat.getColor(OrdersListActivity.this, R.color.colorGreen);
-                case "CANCELLED": return androidx.core.content.ContextCompat.getColor(OrdersListActivity.this, R.color.colorRed);
-                case "ASSIGNED": return androidx.core.content.ContextCompat.getColor(OrdersListActivity.this, R.color.colorBlue);
-                default: return androidx.core.content.ContextCompat.getColor(OrdersListActivity.this, R.color.colorOrange);
+                case "COMPLETED": return Color.parseColor("#4CAF50"); // Green
+                case "CANCELLED": return Color.parseColor("#F44336"); // Red
+                case "ACCEPTED": return Color.parseColor("#2196F3"); // Blue
+                case "ON GOING": return Color.parseColor("#FF9800"); // Orange
+                case "PENDING": return Color.parseColor("#FFC107"); // Amber
+                default: return Color.DKGRAY;
             }
         }
 
@@ -140,4 +175,3 @@ public class OrdersListActivity extends AppCompatActivity {
         }
     }
 }
-

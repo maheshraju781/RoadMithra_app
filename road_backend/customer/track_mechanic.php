@@ -45,8 +45,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'GET') {
         $mechRow = $locResult->fetch_assoc();
         $locStmt->close();
         if ($mechRow) {
-            $mechanic_lat = $mechRow['current_lat'] ?? 0;
-            $mechanic_lng = $mechRow['current_lng'] ?? 0;
+            $mechanic_lat = $mechRow['latitude'] ?? 0;
+            $mechanic_lng = $mechRow['longitude'] ?? 0;
         }
     }
 

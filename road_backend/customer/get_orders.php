@@ -13,7 +13,8 @@ if ($_SERVER['REQUEST_METHOD'] == 'GET' || $_SERVER['REQUEST_METHOD'] == 'POST')
     $data = [];
 
     if ($type == 'bookings' || $type == 'all') {
-        $stmt = $conn->prepare("SELECT sb.*, s.name as service_name, so.shop_name, so.phone as shop_phone, w.name as worker_name, w.phone as worker_phone, w.latitude as worker_lat, w.longitude as worker_lng FROM service_bookings sb LEFT JOIN services s ON sb.service_id = s.id JOIN shop_owners so ON sb.shop_id = so.id LEFT JOIN workers w ON sb.worker_id = w.id WHERE sb.customer_id = ? ORDER BY sb.booked_at DESC");
+        // Fetch standard service bookings
+        $stmt = $conn->prepare("SELECT sb.*, s.name as service_name, so.shop_name, so.phone as shop_phone, w.name as worker_name, w.phone as worker_phone, w.latitude as worker_lat, w.longitude as worker_lng, 'standard' as booking_type FROM service_bookings sb LEFT JOIN services s ON sb.service_id = s.id JOIN shop_owners so ON sb.shop_id = so.id LEFT JOIN workers w ON sb.worker_id = w.id WHERE sb.customer_id = ? ORDER BY sb.booked_at DESC");
         $stmt->bind_param("i", $customer_id);
         $stmt->execute();
         $result = $stmt->get_result();
@@ -21,8 +22,24 @@ if ($_SERVER['REQUEST_METHOD'] == 'GET' || $_SERVER['REQUEST_METHOD'] == 'POST')
         while ($row = $result->fetch_assoc()) {
             $bookings[] = $row;
         }
-        $data['bookings'] = $bookings;
         $stmt->close();
+
+        // Fetch mechanic bookings
+        $mStmt = $conn->prepare("SELECT mb.*, CONCAT(mb.vehicle_type, ': ', mb.problem_type) as service_name, so.shop_name, so.phone as shop_phone, w.name as worker_name, w.phone as worker_phone, w.latitude as worker_lat, w.longitude as worker_lng, 'mechanic' as booking_type, mb.created_at as booked_at FROM mechanic_bookings mb JOIN shop_owners so ON mb.shop_id = so.id LEFT JOIN workers w ON mb.worker_id = w.id WHERE mb.customer_id = ? ORDER BY mb.created_at DESC");
+        $mStmt->bind_param("i", $customer_id);
+        $mStmt->execute();
+        $mResult = $mStmt->get_result();
+        while ($row = $mResult->fetch_assoc()) {
+            $bookings[] = $row;
+        }
+        $mStmt->close();
+
+        // Sort combined bookings by date
+        usort($bookings, function($a, $b) {
+            return strcmp($b['booked_at'], $a['booked_at']);
+        });
+
+        $data['bookings'] = $bookings;
     }
 
     if ($type == 'orders' || $type == 'all') {

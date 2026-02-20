@@ -6,8 +6,7 @@
 USE roadmithra;
 START TRANSACTION;
 
--- 1. Ensure shop_id allows NULL (for freelancers)
-ALTER TABLE workers MODIFY COLUMN shop_id INT NULL;
+de ALTER TABLE workers MODIFY COLUMN shop_id INT NULL;
 
 -- 2. Add email column (if missing)
 -- Note: We use a stored procedure block or just duplicate add with ignore logic via IF NOT EXISTS if supported, 

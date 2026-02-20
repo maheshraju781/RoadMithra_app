@@ -65,14 +65,7 @@ public class CustomerDashboardActivity extends AppCompatActivity {
 
 
         // Emergency button
-        findViewById(R.id.btnEmergency).setOnClickListener(v -> {
-            showVehicleTypeDialog(vehicleType -> {
-                Intent intent = new Intent(this, RequestAssistanceActivity.class);
-                intent.putExtra("vehicle_type", vehicleType);
-                intent.putExtra("is_emergency", true);
-                startActivity(intent);
-            });
-        });
+        findViewById(R.id.btnEmergency).setOnClickListener(v -> showEmergencyOptions());
 
         // Service cards
         findViewById(R.id.cardMechanic).setOnClickListener(v -> {
@@ -102,20 +95,8 @@ public class CustomerDashboardActivity extends AppCompatActivity {
         findViewById(R.id.tvViewAll).setOnClickListener(v ->
                 startActivity(new Intent(this, OrderHistoryActivity.class)));
 
-        // Profile
-        findViewById(R.id.btnProfile).setOnClickListener(v -> {
-            new androidx.appcompat.app.AlertDialog.Builder(this)
-                    .setTitle("Profile")
-                    .setMessage("Name: " + session.getUserName() + "\nPhone: " + session.getUserPhone())
-                    .setPositiveButton("OK", null)
-                    .setNegativeButton("Logout", (d, w) -> {
-                        session.logout();
-                        Intent intent = new Intent(this, RoleSelectionActivity.class);
-                        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                        startActivity(intent);
-                    })
-                    .show();
-        });
+        // Profile Button (Header)
+        findViewById(R.id.btnProfile).setOnClickListener(v -> showProfileDialog());
     }
 
     private void updateDashboard() {
@@ -144,21 +125,32 @@ public class CustomerDashboardActivity extends AppCompatActivity {
     }
 
     private void openCommonProblem(String type) {
-        showVehicleTypeDialog(vehicleType -> {
-            Intent intent = new Intent(this, LocationSelectionActivity.class);
-            intent.putExtra("service_type", "mechanic"); // Keeps flow going to LocationSelection
-            
-            // Map problem to shop type
-            String shopType = "mechanic";
-            switch (type) {
-                case "puncture": shopType = "puncture"; break;
-                case "battery": shopType = "battery_shop"; break;
-                case "towing": shopType = "towing"; break;
-            }
-            intent.putExtra("shop_type", shopType);
-            intent.putExtra("vehicle_type", vehicleType);
-            startActivity(intent);
-        });
+        switch (type) {
+            case "puncture":
+                // Puncture: ask vehicle type, then find nearby puncture experts
+                showVehicleTypeDialog(vehicleType -> {
+                    Intent intent = new Intent(this, NearbyWorkersActivity.class);
+                    intent.putExtra("worker_type", "puncture_expert");
+                    intent.putExtra("problem_type", "puncture");
+                    intent.putExtra("vehicle_type", vehicleType);
+                    startActivity(intent);
+                });
+                break;
+            case "battery":
+                // Battery: go directly to nearby battery technicians (then show shop/details + payment)
+                Intent batteryIntent = new Intent(this, NearbyWorkersActivity.class);
+                batteryIntent.putExtra("worker_type", "battery_technician");
+                batteryIntent.putExtra("problem_type", "battery");
+                startActivity(batteryIntent);
+                break;
+            case "towing":
+                // Towing: go directly to nearby towing drivers (confirm booking)
+                Intent towingIntent = new Intent(this, NearbyWorkersActivity.class);
+                towingIntent.putExtra("worker_type", "towing_driver");
+                towingIntent.putExtra("problem_type", "towing");
+                startActivity(towingIntent);
+                break;
+        }
     }
 
     private void showVehicleTypeDialog(VehicleSelectionCallback callback) {
@@ -179,4 +171,50 @@ public class CustomerDashboardActivity extends AppCompatActivity {
         void onVehicleSelected(String vehicleType);
     }
 
+    private void showEmergencyOptions() {
+        String[] options = {"Call Police (100)", "Call Ambulance (108)", "Call Fire Station (103)", "Request Roadside Assistance"};
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("Emergency Help Needed?")
+                .setItems(options, (dialog, which) -> {
+                    String number = "";
+                    switch (which) {
+                        case 0: number = "100"; break;
+                        case 1: number = "108"; break;
+                        case 2: number = "103"; break;
+                        case 3:
+                            showVehicleTypeDialog(vehicleType -> {
+                                Intent intent = new Intent(this, RequestAssistanceActivity.class);
+                                intent.putExtra("vehicle_type", vehicleType);
+                                intent.putExtra("is_emergency", true);
+                                startActivity(intent);
+                            });
+                            return;
+                    }
+                    if (!number.isEmpty()) {
+                        Intent intent = new Intent(Intent.ACTION_DIAL);
+                        intent.setData(android.net.Uri.parse("tel:" + number));
+                        startActivity(intent);
+                    }
+                })
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
+
+    private void showProfileDialog() {
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("Profile")
+                .setMessage("Name: " + session.getUserName() + "\nPhone: " + session.getUserPhone())
+                .setPositiveButton("OK", null)
+                .setNeutralButton("Settings", (d, w) -> {
+                    // Placeholder for Settings if needed, or just toast for now
+                    Toast.makeText(this, "Settings coming soon", Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton("Logout", (d, w) -> {
+                    session.logout();
+                    Intent intent = new Intent(this, RoleSelectionActivity.class);
+                    intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                    startActivity(intent);
+                })
+                .show();
+    }
 }

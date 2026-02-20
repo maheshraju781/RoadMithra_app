@@ -59,9 +59,18 @@ public class MechanicConfirmBookingActivity extends AppCompatActivity {
                     try {
                         JSONObject json = new JSONObject(response);
                         if (json.getBoolean("success")) {
-                            Toast.makeText(this, "Your mechanic is booked!", Toast.LENGTH_LONG).show();
+                            JSONObject data = json.optJSONObject("data");
+                            int bookingId = 0;
+                            if (data != null) {
+                                bookingId = data.optInt("booking_id", 0);
+                                if (bookingId == 0) {
+                                    // Try string format
+                                    try { bookingId = Integer.parseInt(data.optString("booking_id", "0")); } catch (Exception ignored) {}
+                                }
+                            }
+                            Toast.makeText(this, "Mechanic assistance requested! Waiting for assignment...", Toast.LENGTH_LONG).show();
                             Intent intent = new Intent(this, MechanicTrackingActivity.class);
-                            intent.putExtra("booking_id", json.optInt("booking_id", 0));
+                            intent.putExtra("booking_id", bookingId);
                             intent.putExtra("customer_lat", lat);
                             intent.putExtra("customer_lng", lng);
                             startActivity(intent);

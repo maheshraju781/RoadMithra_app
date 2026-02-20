@@ -126,11 +126,22 @@ public class OrderHistoryActivity extends AppCompatActivity {
                     h.tvStatus.setTextColor(getStatusColor(status));
                     
                     h.itemView.setOnClickListener(v -> {
-                        Intent i = new Intent(OrderHistoryActivity.this, TrackingActivity.class);
                         try {
-                            i.putExtra("booking_id", item.getInt("id"));
-                            startActivity(i);
-                        } catch (Exception e) {}
+                            String bookingType = item.optString("booking_type", "standard");
+                            if ("mechanic".equals(bookingType)) {
+                                // Mechanic bookings go to MechanicTrackingActivity
+                                Intent i = new Intent(OrderHistoryActivity.this, MechanicTrackingActivity.class);
+                                i.putExtra("booking_id", item.getInt("id"));
+                                i.putExtra("customer_lat", item.optDouble("customer_lat", 0));
+                                i.putExtra("customer_lng", item.optDouble("customer_lng", 0));
+                                startActivity(i);
+                            } else {
+                                // Standard service bookings go to TrackingActivity
+                                Intent i = new Intent(OrderHistoryActivity.this, TrackingActivity.class);
+                                i.putExtra("booking_id", item.getInt("id"));
+                                startActivity(i);
+                            }
+                        } catch (Exception e) { e.printStackTrace(); }
                     });
                 } else {
                     OrderVH h = (OrderVH) holder;

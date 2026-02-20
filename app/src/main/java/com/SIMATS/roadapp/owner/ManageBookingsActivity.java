@@ -118,8 +118,14 @@ public class ManageBookingsActivity extends AppCompatActivity {
                 java.util.Map<String, String> params = new java.util.HashMap<>();
                 params.put("action", action);
                 params.put("shop_id", String.valueOf(session.getShopId()));
-                params.put("booking_id", booking.optString("id"));
-                params.put("booking_type", booking.optString("booking_type", "standard"));
+                
+                String type = booking.optString("booking_type", "standard");
+                if ("spare_parts".equalsIgnoreCase(type) || "order".equalsIgnoreCase(type)) {
+                    params.put("order_id", booking.optString("id"));
+                } else {
+                    params.put("booking_id", booking.optString("id"));
+                }
+                params.put("booking_type", type);
                 return params;
             }
         };
@@ -139,7 +145,16 @@ public class ManageBookingsActivity extends AppCompatActivity {
             try {
                 JSONObject booking = bookingList.get(position);
                 h.tvId.setText("Booking #" + booking.optString("id", "?"));
-                h.tvService.setText("Service: " + booking.optString("service_name", booking.optString("issue_title", "Custom Issue")));
+                
+                String serviceName = booking.optString("service_name");
+                if (serviceName.isEmpty() || "null".equalsIgnoreCase(serviceName)) {
+                    serviceName = booking.optString("issue_title");
+                    if (serviceName.isEmpty() || "null".equalsIgnoreCase(serviceName)) {
+                         serviceName = "Spare Parts Order"; // Default for orders
+                    }
+                }
+                h.tvService.setText("Service: " + serviceName);
+                
                 h.tvCustomer.setText("Customer: " + booking.optString("customer_name", "Unknown"));
                 
                 String phone = booking.has("customer_phone") && !booking.isNull("customer_phone") 
@@ -171,14 +186,13 @@ public class ManageBookingsActivity extends AppCompatActivity {
                     }
                 });
 
-                if ("PENDING".equals(status)) {
-                    h.btnAccept.setVisibility(View.VISIBLE);
-                    h.btnReject.setVisibility(View.VISIBLE);
-                    h.btnAssign.setVisibility(View.GONE);
-                    
-                    h.btnAccept.setOnClickListener(v -> handleBookingAction(booking, "accept_booking"));
-                    h.btnReject.setOnClickListener(v -> handleBookingAction(booking, "reject_booking"));
-                } else if ("ACCEPTED_BY_OWNER".equals(status)) {
+                h.tvStatus.setOnClickListener(v -> {
+                    if ("PENDING".equals(status) || "ACCEPTED_BY_OWNER".equals(status)) {
+                        h.btnAssign.performClick();
+                    }
+                });
+
+                if ("PENDING".equals(status) || "ACCEPTED_BY_OWNER".equals(status)) {
                     h.btnAccept.setVisibility(View.GONE);
                     h.btnReject.setVisibility(View.VISIBLE);
                     h.btnAssign.setVisibility(View.VISIBLE);
@@ -187,8 +201,13 @@ public class ManageBookingsActivity extends AppCompatActivity {
                     h.btnAssign.setOnClickListener(v -> {
                         Intent intent = new Intent(ManageBookingsActivity.this, AssignDeliveryActivity.class);
                         try {
-                            intent.putExtra("booking_id", booking.getInt("id"));
-                            intent.putExtra("booking_type", booking.optString("booking_type", "standard"));
+                            String type = booking.optString("booking_type", "standard");
+                            if ("spare_parts".equalsIgnoreCase(type) || "order".equalsIgnoreCase(type)) {
+                                intent.putExtra("order_id", booking.getInt("id"));
+                            } else {
+                                intent.putExtra("booking_id", booking.getInt("id"));
+                            }
+                            intent.putExtra("booking_type", type);
                             startActivity(intent);
                         } catch (Exception e) {}
                     });

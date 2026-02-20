@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<androidx.cardview.widget.CardView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="12dp"
+    app:cardCornerRadius="12dp"
+    app:cardElevation="3dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <!-- Row 1: Name + Status -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginBottom="4dp">
+
+            <TextView
+                android:id="@+id/tvWorkerName"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Worker Name"
+                android:textColor="@color/colorTextPrimary"
+                android:textSize="17sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvWorkerStatus"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Available"
+                android:textColor="@color/colorGreen"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:background="#1A4CAF50"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="4dp" />
+        </LinearLayout>
+
+        <!-- Shop / Specialization -->
+        <TextView
+            android:id="@+id/tvWorkerShop"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Puncture Shop"
+            android:textColor="@color/colorTextSecondary"
+            android:textSize="13sp"
+            android:layout_marginBottom="4dp" />
+
+        <!-- Phone -->
+        <TextView
+            android:id="@+id/tvWorkerPhone"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="9876543210"
+            android:textColor="@color/colorTextSecondary"
+            android:textSize="13sp"
+            android:layout_marginBottom="4dp" />
+
+        <!-- Distance -->
+        <TextView
+            android:id="@+id/tvWorkerDistance"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="1.2 km away"
+            android:textColor="@color/colorPrimary"
+            android:textSize="13sp"
+            android:layout_marginBottom="4dp" />
+
+        <!-- Amount (for towing) -->
+        <TextView
+            android:id="@+id/tvWorkerAmount"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="₹500 (est.)"
+            android:textColor="#E65100"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="8dp"
+            android:visibility="gone" />
+
+        <!-- Divider -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="#E0E0E0"
+            android:layout_marginBottom="12dp" />
+
+        <!-- Call Button -->
+        <Button
+            android:id="@+id/btnCallWorker"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:text="📞 Call"
+            android:textSize="13sp"
+            android:textAllCaps="false"
+            android:backgroundTint="@color/colorGreen"
+            android:textColor="@color/colorWhite"
+            android:paddingHorizontal="16dp" />
+
+    </LinearLayout>
+</androidx.cardview.widget.CardView>

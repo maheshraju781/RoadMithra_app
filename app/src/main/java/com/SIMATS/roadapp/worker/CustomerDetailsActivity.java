@@ -50,7 +50,7 @@ public class CustomerDetailsActivity extends AppCompatActivity implements OnMapR
 
         ((TextView) findViewById(R.id.tvCustomerName)).setText(customerName);
         ((TextView) findViewById(R.id.tvCustomerPhone)).setText("Phone: " + customerPhone);
-        ((TextView) findViewById(R.id.tvJobInfo)).setText("Job: " + jobTitle);
+        ((TextView) findViewById(R.id.tvJobInfo)).setText((isBooking ? "Service: " : "Order: ") + jobTitle);
         if (getIntent().hasExtra("vehicle_type")) {
             ((TextView) findViewById(R.id.tvVehicleInfo)).setText("Vehicle: " + getIntent().getStringExtra("vehicle_type"));
         }
@@ -117,7 +117,7 @@ public class CustomerDetailsActivity extends AppCompatActivity implements OnMapR
             case "accepted": action = "start_trip"; break;
             case "on_the_way": action = "arrive"; break;
             case "arrived": action = "start_work"; break;
-            case "in_progress": action = isBooking ? "complete_booking" : "complete_order"; break;
+            case "in_progress": action = "complete_job"; break;
             default: return;
         }
         performNextAction(action);
@@ -141,8 +141,7 @@ public class CustomerDetailsActivity extends AppCompatActivity implements OnMapR
                                 case "start_trip": currentStatus = "on_the_way"; break;
                                 case "arrive": currentStatus = "arrived"; break;
                                 case "start_work": currentStatus = "in_progress"; break;
-                                case "complete_booking":
-                                case "complete_order":
+                                case "complete_job":
                                     Toast.makeText(this, "Job Finished!", Toast.LENGTH_SHORT).show();
                                     finish();
                                     return;

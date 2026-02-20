@@ -9,7 +9,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.SIMATS.roadapp.R;
 
 public class PaymentMethodActivity extends AppCompatActivity {
-    private RadioButton rbOnline, rbCOD;
+    private RadioButton rbOnline, rbCOD, rbScanner;
     private String selectedMethod = "online";
 
     @Override
@@ -18,6 +18,7 @@ public class PaymentMethodActivity extends AppCompatActivity {
         setContentView(R.layout.activity_payment_method);
 
         rbOnline = findViewById(R.id.rbOnline);
+        rbScanner = findViewById(R.id.rbScanner);
         rbCOD = findViewById(R.id.rbCOD);
         TextView tvItemCount = findViewById(R.id.tvItemCount);
         TextView tvAmount = findViewById(R.id.tvAmount);
@@ -31,16 +32,27 @@ public class PaymentMethodActivity extends AppCompatActivity {
         tvTotalPayable.setText("₹" + (int)(amount + 50));
 
         rbOnline.setChecked(true);
+        rbScanner.setChecked(false);
+        rbCOD.setChecked(false);
 
         findViewById(R.id.cardOnline).setOnClickListener(v -> {
             rbOnline.setChecked(true);
+            rbScanner.setChecked(false);
             rbCOD.setChecked(false);
-            selectedMethod = "online";
+            selectedMethod = "upi"; // Changed "online" to "upi" for clarity, or keep as backend expects
+        });
+
+        findViewById(R.id.cardScanner).setOnClickListener(v -> {
+            rbOnline.setChecked(false);
+            rbScanner.setChecked(true);
+            rbCOD.setChecked(false);
+            selectedMethod = "scanner";
         });
 
         findViewById(R.id.cardCOD).setOnClickListener(v -> {
-            rbCOD.setChecked(true);
+            rbScanner.setChecked(false);
             rbOnline.setChecked(false);
+            rbCOD.setChecked(true);
             selectedMethod = "cod";
         });
 

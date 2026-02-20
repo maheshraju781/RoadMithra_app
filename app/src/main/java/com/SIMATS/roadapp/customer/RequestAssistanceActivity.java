@@ -226,12 +226,27 @@ public class RequestAssistanceActivity extends AppCompatActivity {
         ProgressBar pb = new ProgressBar(this); // Or show a dialog
         Toast.makeText(this, "Booking your assistant...", Toast.LENGTH_SHORT).show();
         
-        StringRequest request = new StringRequest(Request.Method.POST, AppConfig.BOOK_SERVICE,
+        StringRequest request = new StringRequest(Request.Method.POST, AppConfig.BOOK_MECHANIC,
                 response -> {
                     try {
                         JSONObject json = new JSONObject(response);
                         if (json.getBoolean("success")) {
-                           Toast.makeText(this, "Assistance requested successfully!", Toast.LENGTH_LONG).show();
+                            // Parse booking_id from data object
+                            JSONObject data = json.optJSONObject("data");
+                            int bookingId = 0;
+                            if (data != null) {
+                                bookingId = data.optInt("booking_id", 0);
+                                if (bookingId == 0) {
+                                    try { bookingId = Integer.parseInt(data.optString("booking_id", "0")); } catch (Exception ignored) {}
+                                }
+                            }
+                            Toast.makeText(this, "Assistance requested! Searching for nearby mechanic...", Toast.LENGTH_LONG).show();
+                            // Navigate to tracking screen
+                            Intent intent = new Intent(RequestAssistanceActivity.this, MechanicTrackingActivity.class);
+                            intent.putExtra("booking_id", bookingId);
+                            intent.putExtra("customer_lat", lat);
+                            intent.putExtra("customer_lng", lng);
+                            startActivity(intent);
                             finish();
                         } else {
                             Toast.makeText(this, json.getString("message"), Toast.LENGTH_SHORT).show();
@@ -260,14 +275,17 @@ public class RequestAssistanceActivity extends AppCompatActivity {
                 params.put("shop_id", String.valueOf(shopId));
                 params.put("customer_name", session.getUserName());
                 params.put("customer_phone", session.getUserPhone());
-                params.put("vehicle_type", selectedVehicle.toLowerCase().equals("bike") ? "2-wheeler" : "4-wheeler");
-                params.put("issue_title", selectedProblem);
-                params.put("issue_description", "Mobile request via multi-step flow");
+                // Map vehicle selection to book_mechanic_service.php expected format
+                params.put("vehicle_type", selectedVehicle.equalsIgnoreCase("bike") ? "2-wheeler" : "4-wheeler");
+                params.put("problem_type", selectedProblem);
+                params.put("problem_description", "Emergency assistance via app");
+                params.put("problem_unknown", "0");
                 params.put("customer_lat", String.valueOf(lat));
                 params.put("customer_lng", String.valueOf(lng));
                 params.put("customer_address", etAddress.getText().toString());
                 params.put("payment_method", "cod");
-                if (!encodedImage.isEmpty()) params.put("base64_image", encodedImage);
+                params.put("photos", "[]");
+                params.put("videos", "[]");
                 return params;
             }
         };

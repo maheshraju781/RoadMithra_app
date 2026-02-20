@@ -20,7 +20,7 @@ import java.util.*;
 public class WorkerDashboardActivity extends AppCompatActivity {
     private SessionManager session;
     private LocationHelper locationHelper;
-    private TextView tvPending, tvActive, tvCompleted, tvName, tvType, tvCurrentJobTitle, tvCurrentCustomer, tvOnlineStatus;
+    private TextView tvPending, tvActive, tvCompleted, tvName, tvType, tvCurrentJobTitle, tvCurrentCustomer, tvOnlineStatus, tvPendingBadge;
     private Switch switchOnline;
     private View cardCurrentJob;
     private JSONObject activeJob = null;
@@ -53,6 +53,8 @@ public class WorkerDashboardActivity extends AppCompatActivity {
         cardCurrentJob = findViewById(R.id.cardCurrentJob);
         tvCurrentJobTitle = findViewById(R.id.tvCurrentJobTitle);
         tvCurrentCustomer = findViewById(R.id.tvCustomerName);
+
+        tvPendingBadge = findViewById(R.id.tvPendingBadge);
 
         tvName.setText(session.getUserName());
         tvType.setText(session.getShopType().equals("mechanic") ? "Mechanic" : "Delivery Staff");
@@ -90,6 +92,11 @@ public class WorkerDashboardActivity extends AppCompatActivity {
 
         loadDashboard();
         startLocationUpdates();
+
+        // Pending jobs card
+        findViewById(R.id.cardPendingJobs).setOnClickListener(v -> {
+            startActivity(new Intent(this, PendingJobsActivity.class));
+        });
     }
     
     @Override
@@ -114,6 +121,7 @@ public class WorkerDashboardActivity extends AppCompatActivity {
                         if (json.getBoolean("success")) {
                             JSONObject data = json.getJSONObject("data");
                             tvPending.setText(String.valueOf(data.getInt("pending_jobs")));
+                            if (tvPendingBadge != null) tvPendingBadge.setText(String.valueOf(data.getInt("pending_jobs")));
                             tvActive.setText(String.valueOf(data.getInt("active_jobs")));
                             tvCompleted.setText(String.valueOf(data.getInt("today_completed")));
 

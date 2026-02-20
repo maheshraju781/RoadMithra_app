@@ -75,6 +75,30 @@
             </LinearLayout>
         </androidx.cardview.widget.CardView>
 
+        <!-- New Requests Button Card -->
+        <androidx.cardview.widget.CardView
+            android:id="@+id/cardPendingJobs"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="12dp"
+            android:layout_marginTop="8dp"
+            app:cardCornerRadius="12dp"
+            app:cardElevation="4dp"
+            app:cardBackgroundColor="@color/colorOrange">
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:padding="16dp"
+                android:gravity="center_vertical">
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="New Requests" android:textColor="@color/colorWhite" android:textStyle="bold" android:textSize="16sp"/>
+                    <TextView android:id="@+id/tvPendingJobsHint" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Tap to view and accept" android:textColor="#FFDDD0" android:textSize="12sp"/>
+                </LinearLayout>
+                <TextView android:id="@+id/tvPendingBadge" android:layout_width="36dp" android:layout_height="36dp" android:background="@drawable/bg_status_active" android:gravity="center" android:text="0" android:textColor="@color/colorWhite" android:textStyle="bold" android:textSize="16sp"/>
+            </LinearLayout>
+        </androidx.cardview.widget.CardView>
+
         <View android:layout_width="match_parent" android:layout_height="32dp" />
     </LinearLayout>
 </ScrollView>

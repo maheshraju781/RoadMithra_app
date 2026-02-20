@@ -173,8 +173,13 @@ public class ShopPartsActivity extends AppCompatActivity {
                 }
 
                 h.btnAddToCart.setOnClickListener(v -> {
-                    CartManager.getInstance().addItem(part);
-                    Toast.makeText(ShopPartsActivity.this, "Added to cart", Toast.LENGTH_SHORT).show();
+                    try {
+                        part.put("shop_id", shopId);
+                        CartManager.getInstance().addItem(part);
+                        Toast.makeText(ShopPartsActivity.this, "Added to cart", Toast.LENGTH_SHORT).show();
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                    }
                 });
 
             } catch (Exception e) { e.printStackTrace(); }

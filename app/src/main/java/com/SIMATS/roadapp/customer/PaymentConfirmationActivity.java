@@ -83,7 +83,7 @@ public class PaymentConfirmationActivity extends AppCompatActivity {
                 params.put("customer_id", String.valueOf(session.getUserId()));
                 params.put("payment_method", paymentMethod);
                 params.put("total_amount", String.valueOf(totalAmount));
-                params.put("delivery_address", address);
+                params.put("customer_address", address);
                 params.put("customer_name", session.getUserName());
                 params.put("customer_phone", session.getUserPhone());
                 params.put("customer_lat", String.valueOf(lat));

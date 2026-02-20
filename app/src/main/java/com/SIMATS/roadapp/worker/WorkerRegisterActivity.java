@@ -9,23 +9,18 @@ import com.SIMATS.roadapp.R;
 import com.SIMATS.roadapp.network.VolleySingleton;
 import com.android.volley.Request;
 import com.android.volley.toolbox.StringRequest;
-import org.json.JSONArray;
 import org.json.JSONObject;
-import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
 
 public class WorkerRegisterActivity extends AppCompatActivity {
-    private EditText etName, etEmail, etPhone, etPassword;
-    private Spinner spinnerType, spinnerShop;
-    private ProgressBar progressBar, shopLoading;
+    private EditText etName, etEmail, etPhone, etPassword, etShopName;
+    private Spinner spinnerType;
+    private TextView tvShopLabel, tvShopHint;
+    private ProgressBar progressBar;
 
-    // Shop data loaded from server
-    private final List<JSONObject> fullShopList = new ArrayList<>();
-    private final List<String> displayShopNames = new ArrayList<>();
-    private final List<Integer> displayShopIds  = new ArrayList<>();
-    private ArrayAdapter<String> shopAdapter;
+    // Specialization options for Common Problem workers
+    private final String[] types = {"Puncture Expert", "Battery Technician", "Towing Driver"};
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -36,29 +31,33 @@ public class WorkerRegisterActivity extends AppCompatActivity {
         etEmail     = findViewById(R.id.etEmail);
         etPhone     = findViewById(R.id.etPhone);
         etPassword  = findViewById(R.id.etPassword);
+        etShopName  = findViewById(R.id.etShopName);
         spinnerType = findViewById(R.id.spinnerType);
-        spinnerShop = findViewById(R.id.spinnerShop);
         progressBar = findViewById(R.id.progressBar);
-        shopLoading = findViewById(R.id.shopLoading);
+        tvShopLabel = findViewById(R.id.tvShopLabel);
+        tvShopHint  = findViewById(R.id.tvShopHint);
 
-        // Worker type spinner
-        String[] types = {"Mechanic", "Towing Driver", "Assistant", "Delivery Staff", "Puncture Expert", "Battery Technician"};
+        // Hide old spinnerShop if it exists
+        View oldShopSpinner = findViewById(R.id.spinnerShop);
+        if (oldShopSpinner != null) oldShopSpinner.setVisibility(View.GONE);
+        View shopLoading = findViewById(R.id.shopLoading);
+        if (shopLoading != null) shopLoading.setVisibility(View.GONE);
+
+        // Worker type spinner - only 3 specializations
         spinnerType.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, types));
 
-        // Setup shop adapter
-        shopAdapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, displayShopNames);
-        spinnerShop.setAdapter(shopAdapter);
-        spinnerShop.setEnabled(false);
-
-        // Update shops when specialization changes
+        // Update label when specialization changes
         spinnerType.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                filterShopsByType(types[position]);
+                updateShopSection(types[position]);
             }
             @Override
             public void onNothingSelected(AdapterView<?> parent) {}
         });
+
+        // Initialize with first selection
+        updateShopSection(types[0]);
 
         // Back
         findViewById(R.id.btnBack).setOnClickListener(v -> finish());
@@ -67,122 +66,39 @@ public class WorkerRegisterActivity extends AppCompatActivity {
         findViewById(R.id.btnRegister).setOnClickListener(v -> {
             if (validate()) register();
         });
-
-        // Load shops from backend
-        loadShops();
     }
 
-    private void filterShopsByType(String specialization) {
-        displayShopNames.clear();
-        displayShopIds.clear();
-
-        if (fullShopList.isEmpty()) {
-            displayShopNames.add("Loading shops... Please wait");
-            displayShopIds.add(0);
-            shopAdapter.notifyDataSetChanged();
-            loadShops(); // Auto-retry if still empty
-            return;
-        }
-
-        String targetShopType = "";
+    private void updateShopSection(String specialization) {
+        // For these types, user enters their own shop/business name
+        String hint = "";
         switch (specialization) {
-            case "Delivery Staff":   targetShopType = "spare_parts"; break;
-            case "Towing Driver":    targetShopType = "towing"; break;
-            case "Puncture Expert":  targetShopType = "puncture"; break;
-            case "Battery Technician": targetShopType = "battery_shop"; break;
-            default: targetShopType = "mechanic"; // Mechanic, Assistant
+            case "Puncture Expert":
+                hint = "Enter your puncture shop / business name";
+                break;
+            case "Battery Technician":
+                hint = "Enter your battery store / business name";
+                break;
+            case "Towing Driver":
+                hint = "Enter your towing service / business name";
+                break;
         }
-
-        displayShopNames.add("-- Select " + specialization + " Shop --");
-        displayShopIds.add(0);
-
-        for (JSONObject shop : fullShopList) {
-            try {
-                if (shop.getString("shop_type").equalsIgnoreCase(targetShopType)) {
-                    displayShopNames.add(shop.getString("label"));
-                    displayShopIds.add(shop.getInt("id"));
-                }
-            } catch (Exception ignored) {}
-        }
-
-        if (displayShopNames.size() == 1) { 
-            displayShopNames.set(0, "No " + specialization + " shops registered");
-        }
-
-        shopAdapter.notifyDataSetChanged();
-        spinnerShop.setEnabled(true);
-        spinnerShop.setSelection(0);
-    }
-
-    private void loadShops() {
-        shopLoading.setVisibility(View.VISIBLE);
-        String url = AppConfig.BASE_URL + "worker/get_shops.php";
-
-        StringRequest req = new StringRequest(Request.Method.GET, url,
-                response -> {
-                    shopLoading.setVisibility(View.GONE);
-                    try {
-                        JSONObject json = new JSONObject(response);
-                        if (json.getBoolean("success")) {
-                            JSONArray arr = json.getJSONObject("data").getJSONArray("shops");
-                            fullShopList.clear();
-                            for (int i = 0; i < arr.length(); i++) {
-                                fullShopList.add(arr.getJSONObject(i));
-                            }
-                            // Trigger initial filter
-                            filterShopsByType(spinnerType.getSelectedItem().toString());
-                            spinnerShop.setEnabled(true);
-                        } else {
-                            setErrorOnShopSpinner("Failed: " + json.optString("message", "unknown"));
-                        }
-                    } catch (Exception e) {
-                        setErrorOnShopSpinner("Data parsing error");
-                    }
-                },
-                error -> {
-                    shopLoading.setVisibility(View.GONE);
-                    String vError = "Error";
-                    if (error instanceof com.android.volley.TimeoutError) vError = "Timeout (Server slow)";
-                    else if (error instanceof com.android.volley.NoConnectionError) vError = "No Connection (Check Wi-Fi/IP)";
-                    else if (error instanceof com.android.volley.ServerError) vError = "Server 500 Error";
-                    else if (error instanceof com.android.volley.NetworkError) vError = "Network Error (Firewall?)";
-                    
-                    setErrorOnShopSpinner(vError + " - Tap to retry");
-                    
-                    // Allow clicking the spinner to retry loading if it failed
-                    spinnerShop.setEnabled(true);
-                    spinnerShop.setOnTouchListener((v, event) -> {
-                        if (fullShopList.isEmpty()) {
-                            loadShops();
-                        }
-                        return false;
-                    });
-                });
-
-        VolleySingleton.getInstance(this).addToRequestQueue(req);
-    }
-
-    private void setErrorOnShopSpinner(String message) {
-        displayShopNames.clear();
-        displayShopIds.clear();
-        displayShopNames.add(message);
-        displayShopIds.add(0);
-        shopAdapter.notifyDataSetChanged();
-        spinnerShop.setSelection(0);
+        if (tvShopLabel != null)  tvShopLabel.setText("Enter Your Shop Name");
+        if (tvShopHint != null)   tvShopHint.setText(hint);
+        if (etShopName != null)   etShopName.setHint(hint.isEmpty() ? "Shop / Business Name" : hint);
     }
 
     private boolean validate() {
         if (etName.getText().toString().trim().isEmpty()) {
-            etName.setError("Name is required");
-            return false;
+            etName.setError("Name is required"); return false;
         }
         if (etPhone.getText().toString().trim().isEmpty()) {
-            etPhone.setError("Phone is required");
-            return false;
+            etPhone.setError("Phone is required"); return false;
         }
         if (etPassword.getText().toString().trim().isEmpty()) {
-            etPassword.setError("Password is required");
-            return false;
+            etPassword.setError("Password is required"); return false;
+        }
+        if (etShopName != null && etShopName.getText().toString().trim().isEmpty()) {
+            etShopName.setError("Shop / Business name is required"); return false;
         }
         return true;
     }
@@ -212,25 +128,19 @@ public class WorkerRegisterActivity extends AppCompatActivity {
                 params.put("email",    etEmail.getText().toString().trim());
                 params.put("phone",    etPhone.getText().toString().trim());
                 params.put("password", etPassword.getText().toString().trim());
-                
+
                 String selectedType = spinnerType.getSelectedItem().toString();
-                String normalizedType = "mechanic";
+                String normalizedType = "puncture_expert";
                 switch (selectedType) {
-                    case "Mechanic": normalizedType = "mechanic"; break;
-                    case "Towing Driver": normalizedType = "towing_driver"; break;
-                    case "Assistant": normalizedType = "assistant"; break;
-                    case "Delivery Staff": normalizedType = "delivery"; break;
-                    case "Puncture Expert": normalizedType = "puncture_expert"; break;
-                    case "Battery Technician": normalizedType = "battery_technician"; break;
+                    case "Puncture Expert":     normalizedType = "puncture_expert"; break;
+                    case "Battery Technician":  normalizedType = "battery_technician"; break;
+                    case "Towing Driver":       normalizedType = "towing_driver"; break;
                 }
                 params.put("type", normalizedType);
 
-                // Send selected shop_id
-                int selectedShopIdx = spinnerShop.getSelectedItemPosition();
-                int selectedShopId  = (selectedShopIdx >= 0 && selectedShopIdx < displayShopIds.size())
-                        ? displayShopIds.get(selectedShopIdx) : 0;
-                if (selectedShopId > 0) {
-                    params.put("shop_id", String.valueOf(selectedShopId));
+                // Shop name entered by the worker
+                if (etShopName != null) {
+                    params.put("shop_name", etShopName.getText().toString().trim());
                 }
                 return params;
             }

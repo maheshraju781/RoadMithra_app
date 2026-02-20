@@ -83,6 +83,7 @@
         <activity android:name=".customer.OrderSuccessActivity" />
         <activity android:name=".customer.ShopDetailsActivity" />
         <activity android:name=".customer.MechanicTrackingActivity" />
+        <activity android:name=".customer.NearbyWorkersActivity" />
 
         <!-- Owner -->
         <activity android:name=".owner.OwnerDashboardActivity" />
@@ -96,6 +97,7 @@
         <!-- Worker -->
         <activity android:name=".worker.WorkerDashboardActivity" />
         <activity android:name=".worker.CustomerDetailsActivity" />
+        <activity android:name=".worker.PendingJobsActivity" />
 
         <!-- Admin -->
         <activity android:name=".admin.AdminDashboardActivity" />
