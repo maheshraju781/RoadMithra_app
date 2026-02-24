@@ -38,10 +38,9 @@
         android:layout_height="0dp"
         android:layout_weight="1">
 
-        <!-- Map Placeholder (since I can't easily implement full Google Maps without key) -->
-        <fragment
+        <!-- OSM Map View -->
+        <org.osmdroid.views.MapView
             android:id="@+id/map"
-            android:name="com.google.android.gms.maps.SupportMapFragment"
             android:layout_width="match_parent"
             android:layout_height="match_parent" />
 
@@ -98,24 +97,31 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:orientation="horizontal"
+                android:background="@drawable/bg_upload_dashed"
+                android:padding="4dp">
 
                 <ImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
+                    android:id="@+id/btnSearchAddress"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:layout_marginStart="8dp"
                     android:src="@drawable/ic_location"
                     app:tint="@color/colorAccent" />
 
                 <EditText
                     android:id="@+id/etAddress"
-                    android:layout_width="match_parent"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
+                    android:layout_weight="1"
                     android:layout_marginStart="8dp"
                     android:background="@null"
-                    android:hint="Enter area or landmark..."
-                    android:padding="8dp"
+                    android:hint="Type area, landmark or street..."
+                    android:padding="12dp"
                     android:textColor="@color/colorTextPrimary"
-                    android:textSize="14sp" />
+                    android:textSize="14sp"
+                    android:imeOptions="actionSearch"
+                    android:inputType="textPostalAddress" />
 
             </LinearLayout>
 

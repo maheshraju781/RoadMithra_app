@@ -92,31 +92,20 @@ try {
             if ($idCheck->num_rows == 0) $is_unique = true;
         }
 
-        // Validate shop exists (don't strictly require is_approved = 1 here, let admin decide during approval)
-        $final_shop_id = null;
-        if ($shop_id > 0) {
-            $shopRes = $conn->query("SELECT id FROM shop_owners WHERE id = $shop_id");
-            if ($shopRes && $shopRes->num_rows > 0) {
-                $final_shop_id = $shop_id;
-            } else {
-                logStep("Warning: Selected shop_id $shop_id not found in shop_owners table.");
-            }
-        }
+        // Handle shop_name (for common problem workers) or shop_id (for linked workers)
+        $shop_name = isset($_POST['shop_name']) ? trim($_POST['shop_name']) : null;
+        $is_common_problem = (in_array($db_type, ['puncture_expert', 'battery_technician', 'towing_driver'])) ? 1 : 0;
 
-        // Insert worker (use separate queries to handle NULL shop_id correctly for MySQLi)
-        if ($final_shop_id !== null) {
-            $query = "INSERT INTO workers (worker_id, name, email, phone, password, type, shop_id, is_available, is_approved) 
-                      VALUES (?, ?, ?, ?, ?, ?, ?, 1, 0)";
-            $stmt = $conn->prepare($query);
-            if ($stmt === false) throw new Exception("SQL Prepare Error (Insert Linked): " . $conn->error);
-            $stmt->bind_param("ssssssi", $worker_id, $name, $email, $phone, $password, $db_type, $final_shop_id);
-        } else {
-            $query = "INSERT INTO workers (worker_id, name, email, phone, password, type, shop_id, is_available, is_approved) 
-                      VALUES (?, ?, ?, ?, ?, ?, NULL, 1, 0)";
-            $stmt = $conn->prepare($query);
-            if ($stmt === false) throw new Exception("SQL Prepare Error (Insert Indep): " . $conn->error);
-            $stmt->bind_param("ssssss", $worker_id, $name, $email, $phone, $password, $db_type);
-        }
+        // Insert worker
+        $query = "INSERT INTO workers (worker_id, name, email, phone, password, type, shop_id, shop_name, is_common_problem, is_available, is_approved) 
+                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, 0)";
+        
+        $stmt = $conn->prepare($query);
+        if ($stmt === false) throw new Exception("SQL Prepare Error: " . $conn->error);
+
+        $final_shop_id = ($shop_id > 0) ? $shop_id : null;
+        
+        $stmt->bind_param("ssssssisi", $worker_id, $name, $email, $phone, $password, $db_type, $final_shop_id, $shop_name, $is_common_problem);
 
         if ($stmt->execute()) {
             logStep("Success: Registered $worker_id [Phone: $phone] linked to shop_id: " . ($final_shop_id ?? 'NULL'));

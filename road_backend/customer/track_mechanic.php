@@ -18,9 +18,11 @@ if ($_SERVER['REQUEST_METHOD'] == 'GET') {
             mb.customer_lng,
             w.name AS mechanic_name,
             w.phone AS mechanic_phone,
-            w.id AS mechanic_id
+            w.id AS mechanic_id,
+            COALESCE(so.shop_name, w.shop_name, 'Independent') AS shop_name
         FROM mechanic_bookings mb
         LEFT JOIN workers w ON mb.worker_id = w.id
+        LEFT JOIN shop_owners so ON mb.shop_id = so.id
         WHERE mb.id = ?
     ");
     $stmt->bind_param("i", $booking_id);
@@ -55,6 +57,7 @@ if ($_SERVER['REQUEST_METHOD'] == 'GET') {
         "status"         => $booking['status'] ?? 'accepted',
         "mechanic_name"  => $booking['mechanic_name'] ?? 'Mechanic',
         "mechanic_phone" => $booking['mechanic_phone'] ?? '',
+        "shop_name"      => $booking['shop_name'] ?? 'Independent',
         "mechanic_lat"   => (float)$mechanic_lat,
         "mechanic_lng"   => (float)$mechanic_lng,
         "customer_lat"   => (float)$booking['customer_lat'],

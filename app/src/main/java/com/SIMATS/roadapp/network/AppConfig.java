@@ -43,6 +43,9 @@ public class AppConfig {
     public static final String GET_ORDERS             = BASE_URL + "customer/get_orders.php";
     public static final String CUSTOMER_UPDATE_LOCATION = BASE_URL + "customer/update_location.php";
     public static final String TOWING_REQUEST         = BASE_URL + "customer/towing_request.php";
+    public static final String GET_NEARBY_WORKERS     = BASE_URL + "customer/get_nearby_workers.php";
+    public static final String BOOK_COMMON_PROBLEM    = BASE_URL + "customer/book_common_problem.php";
+    public static final String CONFIRM_SERVICE_PAYMENT = BASE_URL + "customer/confirm_service_payment.php";
 
     // ──────────────────────────────────────────────
     //  Owner endpoints
@@ -58,4 +61,5 @@ public class AppConfig {
     //  Admin endpoints
     // ──────────────────────────────────────────────
     public static final String ADMIN_API = BASE_URL + "admin/admin_api.php";
+    public static final String MEDIA_UPLOAD = BASE_URL + "upload_media.php";
 }

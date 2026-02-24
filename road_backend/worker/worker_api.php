@@ -50,12 +50,14 @@ switch ($action) {
             // 2. Fetch from mechanic_bookings
             $query2 = "SELECT mb.*, c.name as customer_name, c.phone as customer_phone_db, 
                               CONCAT(mb.vehicle_type, ': ', mb.problem_type) as service_name, 
-                              so.shop_name, 'mechanic' as booking_table 
+                              COALESCE(so.shop_name, w.shop_name, 'Independent') as shop_name, 
+                              'mechanic' as booking_table 
                        FROM mechanic_bookings mb 
                        JOIN customers c ON mb.customer_id = c.id 
-                       JOIN shop_owners so ON mb.shop_id = so.id 
+                       LEFT JOIN workers w ON mb.worker_id = w.id
+                       LEFT JOIN shop_owners so ON mb.shop_id = so.id 
                        WHERE mb.worker_id = ?";
-            if ($type == 'pending') $query2 .= " AND mb.status IN ('assigned')";
+            if ($type == 'pending') $query2 .= " AND mb.status IN ('pending', 'assigned')";
             else if ($type == 'active') $query2 .= " AND mb.status IN ('accepted', 'confirmed', 'on_the_way', 'arrived', 'in_progress')";
             else if ($type == 'completed') $query2 .= " AND mb.status = 'completed'";
             
@@ -232,6 +234,20 @@ switch ($action) {
         $stmt->close();
         sendResponse(true, "Location updated");
         break;
+    // Get customer location
+    case 'get_customer_location':
+        $customer_id = isset($_REQUEST['customer_id']) ? (int)$_REQUEST['customer_id'] : 0;
+        $stmt = $conn->prepare("SELECT latitude, longitude FROM customers WHERE id = ?");
+        $stmt->bind_param("i", $customer_id);
+        $stmt->execute();
+        $res = $stmt->get_result()->fetch_assoc();
+        $stmt->close();
+        if ($res) {
+            sendResponse(true, "Customer location fetched", $res);
+        } else {
+            sendResponse(false, "Customer not found");
+        }
+        break;
 
     // Toggle availability
     case 'toggle_availability':
@@ -294,7 +310,7 @@ switch ($action) {
         $active_assignment = null;
         if (in_array($worker['type'], ['mechanic', 'puncture_expert', 'battery_technician', 'towing_driver'])) {
             // Check service_bookings
-            $activeStmt1 = $conn->prepare("SELECT sb.*, c.name as customer_name, c.phone as customer_phone, s.name as service_name, 'service' as booking_table FROM service_bookings sb JOIN customers c ON sb.customer_id = c.id LEFT JOIN services s ON sb.service_id = s.id WHERE sb.worker_id = ? AND sb.status IN ('assigned', 'accepted', 'confirmed', 'on_the_way', 'arrived', 'in_progress') LIMIT 1");
+            $activeStmt1 = $conn->prepare("SELECT sb.*, c.name as customer_name, c.phone as customer_phone, s.name as service_name, 'service' as booking_table FROM service_bookings sb JOIN customers c ON sb.customer_id = c.id LEFT JOIN services s ON sb.service_id = s.id WHERE sb.worker_id = ? AND sb.status IN ('pending', 'assigned', 'accepted', 'confirmed', 'on_the_way', 'arrived', 'in_progress') LIMIT 1");
             $activeStmt1->bind_param("i", $worker_id);
             $activeStmt1->execute();
             $active_assignment = $activeStmt1->get_result()->fetch_assoc();
@@ -302,7 +318,7 @@ switch ($action) {
 
             if (!$active_assignment) {
                 // Check mechanic_bookings
-                $activeStmt2 = $conn->prepare("SELECT mb.*, c.name as customer_name, c.phone as customer_phone, CONCAT(mb.vehicle_type, ': ', mb.problem_type) as service_name, 'mechanic' as booking_table FROM mechanic_bookings mb JOIN customers c ON mb.customer_id = c.id WHERE mb.worker_id = ? AND mb.status IN ('assigned', 'accepted', 'confirmed', 'on_the_way', 'arrived', 'in_progress') LIMIT 1");
+                $activeStmt2 = $conn->prepare("SELECT mb.*, c.name as customer_name, c.phone as customer_phone, CONCAT(mb.vehicle_type, ': ', mb.problem_type) as service_name, 'mechanic' as booking_table FROM mechanic_bookings mb JOIN customers c ON mb.customer_id = c.id WHERE mb.worker_id = ? AND mb.status IN ('pending', 'assigned', 'accepted', 'confirmed', 'on_the_way', 'arrived', 'in_progress') LIMIT 1");
                 $activeStmt2->bind_param("i", $worker_id);
                 $activeStmt2->execute();
                 $active_assignment = $activeStmt2->get_result()->fetch_assoc();

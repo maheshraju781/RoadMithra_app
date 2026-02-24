@@ -23,12 +23,12 @@
             android:paddingBottom="40dp">
 
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
-                android:layout_marginTop="8dp" android:text="Worker Registration"
-                android:textColor="@color/colorTextPrimary" android:textSize="28sp" android:textStyle="bold" />
+                android:layout_marginTop="8dp" android:text="Common Problem Registration"
+                android:textColor="@color/colorTextPrimary" android:textSize="26sp" android:textStyle="bold" />
 
             <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
-                android:text="Join RoadMithra and start helping customers nearby"
+                android:text="Register your service to help customers with common road issues"
                 android:textColor="@color/colorTextSecondary" android:textSize="14sp" />
 
             <EditText android:id="@+id/etName"

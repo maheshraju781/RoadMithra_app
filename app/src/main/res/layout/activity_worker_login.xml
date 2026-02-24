@@ -15,14 +15,14 @@
         android:paddingHorizontal="32dp">
 
         <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="Worker Login" android:textColor="@color/colorTextPrimary" android:textSize="28sp" android:textStyle="bold" />
-        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Login with your Worker ID provided by your shop owner" android:textColor="@color/colorTextSecondary" android:textSize="14sp" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Puncture / Battery / Towing workers login with your Name. Others use your Worker ID." android:textColor="@color/colorTextSecondary" android:textSize="14sp" />
 
-        <EditText android:id="@+id/etWorkerId" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="32dp" android:background="@drawable/bg_input_field" android:hint="Worker ID (e.g. MECH0001)" android:paddingHorizontal="16dp" android:textSize="16sp" />
+        <EditText android:id="@+id/etWorkerId" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="32dp" android:background="@drawable/bg_input_field" android:hint="Your Name or Worker ID" android:paddingHorizontal="16dp" android:textSize="16sp" android:inputType="textPersonName" />
         <EditText android:id="@+id/etPassword" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="16dp" android:background="@drawable/bg_input_field" android:hint="Password" android:inputType="textPassword" android:paddingHorizontal="16dp" android:textSize="16sp" />
 
         <Button android:id="@+id/btnLogin" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="32dp" android:background="@drawable/bg_button_blue" android:text="@string/login" android:textColor="@color/colorWhite" android:textSize="16sp" android:textAllCaps="false" />
         
-        <TextView android:id="@+id/tvRegister" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:layout_marginTop="24dp" android:text="Don't have a Worker ID? Register here" android:textColor="@color/colorAccent" android:textSize="14sp" android:textStyle="bold" />
+        <TextView android:id="@+id/tvRegister" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:layout_marginTop="24dp" android:text="Register for Common Problems" android:textColor="@color/colorAccent" android:textSize="14sp" android:textStyle="bold" />
 
         <ProgressBar android:id="@+id/progressBar" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_gravity="center" android:layout_marginTop="16dp" android:visibility="gone" />
     </LinearLayout>

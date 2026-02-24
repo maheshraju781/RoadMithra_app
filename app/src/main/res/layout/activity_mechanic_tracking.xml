@@ -5,10 +5,9 @@
     android:layout_height="match_parent"
     android:background="#F0F0F0">
 
-    <!-- Google Map Fragment fills the full screen -->
-    <fragment
+    <!-- OSM Map View -->
+    <org.osmdroid.views.MapView
         android:id="@+id/mapFragment"
-        android:name="com.google.android.gms.maps.SupportMapFragment"
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 

@@ -99,6 +99,9 @@ switch ($action) {
             $res = $conn->query("SELECT COUNT(*) as c FROM workers WHERE is_approved = 0");
             if ($res) $data['pending_workers'] = (int)$res->fetch_assoc()['c'];
 
+            $res = $conn->query("SELECT COUNT(*) as c FROM workers WHERE is_common_problem = 1 AND is_approved = 1");
+            if ($res) $data['common_problem_workers'] = (int)$res->fetch_assoc()['c'];
+
             $data['pending_approvals'] = $data['pending_owners'] + $data['pending_workers'];
 
             $res = $conn->query("SELECT COUNT(*) as c FROM customers");
@@ -138,12 +141,12 @@ switch ($action) {
         $type   = isset($_REQUEST['type'])   ? trim($_REQUEST['type'])   : 'all';
 
         $query = "SELECT w.id, w.name, w.worker_id, w.email, w.phone, w.type, w.shop_id,
-                         w.is_approved, w.created_at,
-                         COALESCE(so.shop_name, 'Independent') AS shop_name,
+                         w.is_approved, w.created_at, w.shop_name, w.is_common_problem,
+                         COALESCE(so.shop_name, w.shop_name, 'Independent') AS display_shop_name,
                          COALESCE(so.shop_type, '') AS shop_type
                   FROM workers w
                   LEFT JOIN shop_owners so ON w.shop_id = so.id
-                  WHERE 1=1";
+                  WHERE (w.is_common_problem = 0 OR w.is_common_problem IS NULL)";
 
         if ($status == 'pending') {
             $query .= " AND w.is_approved = 0";
@@ -166,6 +169,27 @@ switch ($action) {
             $workers[] = $row;
         }
         sendResponse(true, "Workers fetched", ["workers" => $workers]);
+        break;
+
+    case 'get_common_problem_workers':
+        $status = isset($_REQUEST['status']) ? trim($_REQUEST['status']) : 'all';
+        $query = "SELECT id, name, worker_id, email, phone, type, shop_name, is_approved, created_at 
+                  FROM workers 
+                  WHERE is_common_problem = 1";
+        
+        if ($status == 'pending') {
+            $query .= " AND is_approved = 0";
+        } else if ($status == 'approved') {
+            $query .= " AND is_approved = 1";
+        }
+        
+        $query .= " ORDER BY created_at DESC";
+        $result = $conn->query($query);
+        $workers = [];
+        while ($row = $result->fetch_assoc()) {
+            $workers[] = $row;
+        }
+        sendResponse(true, "Common problem workers fetched", ["workers" => $workers]);
         break;
 
     case 'approve_worker':
@@ -225,17 +249,21 @@ switch ($action) {
     case 'get_service_bookings':
     case 'get_bookings':
     case 'bookings':
-        // Joining with shop_owners to get the shop name, and using customer_name stored in the booking tables
-        $query = "(SELECT sb.id, 'service' as request_type, sb.status, sb.booked_at, sb.customer_name, so.shop_name, 
+        // Joining with shop_owners and workers to get the shop name
+        $query = "(SELECT sb.id, 'service' as request_type, sb.status, sb.booked_at, sb.customer_name, 
+                   COALESCE(so.shop_name, w.shop_name, 'Unknown') as shop_name, 
                    COALESCE(s.name, sb.issue_title, 'Standard Service') as service_name 
                    FROM service_bookings sb 
                    LEFT JOIN shop_owners so ON sb.shop_id = so.id 
+                   LEFT JOIN workers w ON sb.worker_id = w.id
                    LEFT JOIN services s ON sb.service_id = s.id)
                   UNION ALL
-                  (SELECT mb.id, 'mechanic' as request_type, mb.status, mb.created_at as booked_at, mb.customer_name, so.shop_name, 
+                  (SELECT mb.id, 'mechanic' as request_type, mb.status, mb.created_at as booked_at, mb.customer_name, 
+                   COALESCE(so.shop_name, w.shop_name, 'Common Problem Service') as shop_name, 
                    COALESCE(mb.problem_type, 'Mechanic Assistance') as service_name 
                    FROM mechanic_bookings mb 
-                   LEFT JOIN shop_owners so ON mb.shop_id = so.id)
+                   LEFT JOIN shop_owners so ON mb.shop_id = so.id
+                   LEFT JOIN workers w ON mb.worker_id = w.id)
                   ORDER BY booked_at DESC";
         $result = $conn->query($query);
         if (!$result) {

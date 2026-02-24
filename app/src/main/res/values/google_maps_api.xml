@@ -1,0 +1,10 @@
+<resources>
+    <!--
+    TODO: Replace 'YOUR_GOOGLE_MAPS_API_KEY' with your actual Google Maps API Key.
+    1. Go to https://console.cloud.google.com/google/maps-apis/credentials
+    2. Create an API Key or use an existing one.
+    3. Enable 'Maps SDK for Android' and 'Places API' for this key.
+    4. Paste the key below.
+    -->
+    <string name="google_maps_key" translatable="false">YOUR_GOOGLE_MAPS_API_KEY</string>
+</resources>

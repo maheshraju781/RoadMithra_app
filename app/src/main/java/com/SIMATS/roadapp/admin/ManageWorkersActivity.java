@@ -63,7 +63,7 @@ public class ManageWorkersActivity extends AppCompatActivity {
         loadShops(); // Load shops first, then load workers
     }
 
-    /** Fetch all approved shops so admin can assign workers */
+    /** Fetch all approved shops so admin can assign mechanic/delivery workers */
     private void loadShops() {
         String url = AppConfig.BASE_URL + "worker/get_shops.php";
         StringRequest req = new StringRequest(Request.Method.GET, url,
@@ -112,18 +112,27 @@ public class ManageWorkersActivity extends AppCompatActivity {
         VolleySingleton.getInstance(this).addToRequestQueue(request);
     }
 
-    /** Approve a worker, optionally assigning them to a specific shop */
-    private void showApproveDialog(int workerId, String workerName, int currentShopId) {
-        if (shopList.isEmpty()) {
-            // No shops loaded — just approve without shop assignment
-            handleWorkerAction(workerId, "approve_worker", 0);
+    /** Approve a worker — for independent workers (puncture/battery/towing), approve directly.
+     *  For mechanic/delivery workers, optionally assign to a shop. */
+    private void showApproveDialog(int workerId, String workerName, String workerType, int currentShopId) {
+        boolean isIndependent = "puncture_expert".equals(workerType)
+                || "battery_technician".equals(workerType)
+                || "towing_driver".equals(workerType);
+
+        if (isIndependent || shopList.isEmpty()) {
+            new AlertDialog.Builder(this)
+                    .setTitle("Approve Worker")
+                    .setMessage("Approve " + workerName + " as a " + getTypeLabelFor(workerType) + "?")
+                    .setPositiveButton("Approve", (d, w) -> handleWorkerAction(workerId, "approve_worker", 0))
+                    .setNegativeButton("Cancel", null)
+                    .show();
             return;
         }
 
-        // Build shop names array for spinner
+        // Mechanic / Delivery workers — optionally assign to a shop
         List<String> shopNames = new ArrayList<>();
         List<Integer> shopIds  = new ArrayList<>();
-        shopNames.add("-- Keep current shop --");
+        shopNames.add("-- No specific shop --");
         shopIds.add(0);
         for (JSONObject s : shopList) {
             try {
@@ -132,18 +141,15 @@ public class ManageWorkersActivity extends AppCompatActivity {
             } catch (Exception ignored) {}
         }
 
-        // Set current index if worker already has a shop
         int currentIndex = 0;
         if (currentShopId > 0) {
             for (int i = 0; i < shopIds.size(); i++) {
-                if (shopIds.get(i) == currentShopId) { currentIndex = i; break; }
+                if (shopIds.get(i).equals(currentShopId)) { currentIndex = i; break; }
             }
         }
 
-        View dialogView = getLayoutInflater().inflate(android.R.layout.select_dialog_item, null);
         Spinner spinner = new Spinner(this);
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, shopNames);
-        spinner.setAdapter(adapter);
+        spinner.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, shopNames));
         spinner.setSelection(currentIndex);
 
         new AlertDialog.Builder(this)
@@ -156,6 +162,18 @@ public class ManageWorkersActivity extends AppCompatActivity {
                 })
                 .setNegativeButton("Cancel", null)
                 .show();
+    }
+
+    private String getTypeLabelFor(String type) {
+        if (type == null) return "Worker";
+        switch (type) {
+            case "puncture_expert":    return "Puncture Expert";
+            case "battery_technician": return "Battery Technician";
+            case "towing_driver":      return "Towing Driver";
+            case "mechanic":           return "Mechanic";
+            case "delivery":           return "Delivery Staff";
+            default:                   return type;
+        }
     }
 
     private void handleWorkerAction(int workerId, String action, int shopId) {
@@ -274,17 +292,18 @@ public class ManageWorkersActivity extends AppCompatActivity {
         public void onBindViewHolder(@NonNull VH h, int position) {
             try {
                 JSONObject worker = workerList.get(position);
-                int id = worker.getInt("id");
-                int shopId = worker.optInt("shop_id", 0);
+                int id         = worker.getInt("id");
+                int shopId     = worker.optInt("shop_id", 0);
+                String wType   = worker.optString("type", "");
 
                 h.tvName.setText(worker.getString("name"));
 
-                // Show: WorkerID | Phone | Shop
+                // Show: WorkerID | Phone | Shop/Business name | Type
                 String shopName = worker.optString("shop_name", "Independent");
                 String details  = worker.optString("worker_id", "") + " | " + worker.optString("phone", "")
-                                + "\nShop: " + shopName;
+                                + "\nBusiness: " + shopName;
                 h.tvDetails.setText(details);
-                h.tvType.setText(worker.getString("type").toUpperCase());
+                h.tvType.setText(getTypeLabelFor(wType).toUpperCase());
 
                 boolean isApproved = worker.getInt("is_approved") == 1;
                 h.tvStatus.setText(isApproved ? "APPROVED" : "PENDING");
@@ -292,29 +311,17 @@ public class ManageWorkersActivity extends AppCompatActivity {
                     h.itemView.getContext().getResources().getColor(R.color.colorGreen) :
                     h.itemView.getContext().getResources().getColor(R.color.colorAccent));
 
-                if (isApproved) {
-                    if (shopId > 0) {
-                        h.btnApprove.setText("Change Shop");
-                    } else {
-                        h.btnApprove.setText("Assign Shop");
-                    }
-                    h.btnApprove.setVisibility(View.VISIBLE);
-                    h.btnReject.setText("Remove");
-                    h.btnReject.setVisibility(View.VISIBLE);
-                } else {
-                    h.btnApprove.setText("Approve");
-                    h.btnApprove.setVisibility(View.VISIBLE);
-                    h.btnReject.setText("Reject");
-                    h.btnReject.setVisibility(View.VISIBLE);
-                }
+                h.btnApprove.setText(isApproved ? "Re-approve" : "Approve");
+                h.btnApprove.setVisibility(View.VISIBLE);
+                h.btnReject.setText(isApproved ? "Remove" : "Reject");
+                h.btnReject.setVisibility(View.VISIBLE);
 
                 h.btnApprove.setOnClickListener(v ->
-                        showApproveDialog(id, worker.optString("name", "Worker"), shopId));
+                        showApproveDialog(id, worker.optString("name", "Worker"), wType, shopId));
                 h.btnReject.setOnClickListener(v -> {
-                    final int wId = id;
                     final String wName = worker.optString("name", "Worker");
-                    android.util.Log.d("ADMIN_WORKER", "Reject button clicked for id=" + wId);
-                    deleteWorker(wId, wName);
+                    android.util.Log.d("ADMIN_WORKER", "Reject button clicked for id=" + id);
+                    deleteWorker(id, wName);
                 });
 
             } catch (Exception e) { e.printStackTrace(); }

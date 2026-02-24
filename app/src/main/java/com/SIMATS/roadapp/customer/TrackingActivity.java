@@ -5,6 +5,7 @@ import com.SIMATS.roadapp.R;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
+import android.preference.PreferenceManager;
 import android.view.View;
 import android.widget.*;
 import androidx.appcompat.app.AppCompatActivity;
@@ -13,24 +14,23 @@ import com.SIMATS.roadapp.network.AppConfig;
 import com.SIMATS.roadapp.network.VolleySingleton;
 import com.android.volley.Request;
 import com.android.volley.toolbox.StringRequest;
-import com.google.android.gms.maps.CameraUpdateFactory;
-import com.google.android.gms.maps.GoogleMap;
-import com.google.android.gms.maps.OnMapReadyCallback;
-import com.google.android.gms.maps.SupportMapFragment;
-import com.google.android.gms.maps.model.BitmapDescriptorFactory;
-import com.google.android.gms.maps.model.LatLng;
-import com.google.android.gms.maps.model.Marker;
-import com.google.android.gms.maps.model.MarkerOptions;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
+import org.osmdroid.api.IMapController;
+import org.osmdroid.config.Configuration;
+import org.osmdroid.tileprovider.tilesource.TileSourceFactory;
+import org.osmdroid.util.GeoPoint;
+import org.osmdroid.views.MapView;
+import org.osmdroid.views.overlay.Marker;
 
-public class TrackingActivity extends AppCompatActivity implements OnMapReadyCallback {
+public class TrackingActivity extends AppCompatActivity {
     private TextView tvStatus, tvOrderDetails, tvShopName, tvWorkerName, tvWorkerPhone;
     private View cardWorker;
     private ProgressBar progressBar;
     private int bookingId, orderId;
-    private GoogleMap mMap;
+    private MapView map;
+    private IMapController mapController;
     private Marker workerMarker, customerMarker;
     private Handler handler = new Handler();
     private Runnable updateTask;
@@ -40,6 +40,9 @@ public class TrackingActivity extends AppCompatActivity implements OnMapReadyCal
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        
+        // OSMDroid configuration
+        Configuration.getInstance().load(this, PreferenceManager.getDefaultSharedPreferences(this));
         setContentView(R.layout.activity_tracking);
 
         bookingId = getIntent().getIntExtra("booking_id", 0);
@@ -63,20 +66,21 @@ public class TrackingActivity extends AppCompatActivity implements OnMapReadyCal
 
         findViewById(R.id.btnBack).setOnClickListener(v -> finish());
 
-        SupportMapFragment mapFragment = (SupportMapFragment) getSupportFragmentManager().findFragmentById(R.id.mapFragment);
-        if (mapFragment != null) mapFragment.getMapAsync(this);
+        map = findViewById(R.id.mapFragment);
+        map.setTileSource(TileSourceFactory.MAPNIK);
+        map.setMultiTouchControls(true);
+        mapController = map.getController();
+        mapController.setZoom(15.0);
 
         if (workerId != -1) {
             startTracking();
         } else {
             loadStatus();
         }
+        locationHelper = new com.SIMATS.roadapp.LocationHelper(this);
     }
 
-    @Override
-    public void onMapReady(GoogleMap googleMap) {
-        mMap = googleMap;
-    }
+    private com.SIMATS.roadapp.LocationHelper locationHelper;
 
     private void loadStatus() {
         com.SIMATS.roadapp.SessionManager session = new com.SIMATS.roadapp.SessionManager(this);
@@ -145,14 +149,19 @@ public class TrackingActivity extends AppCompatActivity implements OnMapReadyCal
     }
 
     private void updateCustomerMarker() {
-        if (mMap == null || customerLat == 0) return;
-        LatLng customerLoc = new LatLng(customerLat, customerLng);
+        if (map == null || customerLat == 0) return;
+        GeoPoint customerLoc = new GeoPoint(customerLat, customerLng);
         if (customerMarker == null) {
-            customerMarker = mMap.addMarker(new MarkerOptions().position(customerLoc).title("My Location"));
-            mMap.moveCamera(CameraUpdateFactory.newLatLngZoom(customerLoc, 15f));
+            customerMarker = new Marker(map);
+            customerMarker.setPosition(customerLoc);
+            customerMarker.setTitle("My Location");
+            customerMarker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
+            map.getOverlays().add(customerMarker);
+            mapController.setCenter(customerLoc);
         } else {
             customerMarker.setPosition(customerLoc);
         }
+        map.invalidate();
     }
 
     private void startTracking() {
@@ -161,17 +170,51 @@ public class TrackingActivity extends AppCompatActivity implements OnMapReadyCal
             @Override
             public void run() {
                 fetchWorkerLocation();
+                updateCustomerLocation();
                 handler.postDelayed(this, 10000); // Poll every 10 seconds
             }
         };
         handler.post(updateTask);
     }
 
+    private void updateCustomerLocation() {
+        if (locationHelper.hasLocationPermission()) {
+            locationHelper.getCurrentLocation(new com.SIMATS.roadapp.LocationHelper.LocationListener() {
+                @Override
+                public void onLocationReceived(double lat, double lng, String address) {
+                    updateCustomerLocationOnServer(lat, lng);
+                    if (customerMarker != null) {
+                        customerMarker.setPosition(new org.osmdroid.util.GeoPoint(lat, lng));
+                        map.invalidate();
+                    }
+                }
+                @Override public void onLocationError(String error) {}
+            });
+        }
+    }
+
+    private void updateCustomerLocationOnServer(double lat, double lng) {
+        String url = AppConfig.CUSTOMER_UPDATE_LOCATION;
+        com.SIMATS.roadapp.SessionManager session = new com.SIMATS.roadapp.SessionManager(this);
+        int customerId = session.getUserId();
+        
+        StringRequest request = new StringRequest(Request.Method.POST, url,
+                response -> {}, error -> {}) {
+            @Override
+            protected java.util.Map<String, String> getParams() {
+                java.util.HashMap<String, String> params = new java.util.HashMap<>();
+                params.put("customer_id", String.valueOf(customerId));
+                params.put("latitude", String.valueOf(lat));
+                params.put("longitude", String.valueOf(lng));
+                return params;
+            }
+        };
+        VolleySingleton.getInstance(this).addToRequestQueue(request);
+    }
+
     private void fetchWorkerLocation() {
         if (workerId == -1) return;
-        // Reusing OWNER_API track_worker or creating a custom one? 
-        // AppConfig has OWNER_API. Let's assume OWNER_API?action=track_worker works for everyone with worker_id
-        String url = AppConfig.OWNER_API + "?action=track_worker&worker_id=" + workerId + "&shop_id=" + 0; // shop_id 0 to avoid check if API allows
+        String url = AppConfig.OWNER_API + "?action=track_worker&worker_id=" + workerId + "&shop_id=" + 0; 
         
         StringRequest request = new StringRequest(Request.Method.GET, url,
                 response -> {
@@ -189,16 +232,18 @@ public class TrackingActivity extends AppCompatActivity implements OnMapReadyCal
     }
 
     private void updateWorkerMarker(double lat, double lng) {
-        if (mMap == null || lat == 0) return;
-        LatLng workerLoc = new LatLng(lat, lng);
+        if (map == null || lat == 0) return;
+        GeoPoint workerLoc = new GeoPoint(lat, lng);
         if (workerMarker == null) {
-            workerMarker = mMap.addMarker(new MarkerOptions()
-                    .position(workerLoc)
-                    .title("Worker")
-                    .icon(BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_AZURE)));
+            workerMarker = new Marker(map);
+            workerMarker.setPosition(workerLoc);
+            workerMarker.setTitle("Worker");
+            workerMarker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
+            map.getOverlays().add(workerMarker);
         } else {
             workerMarker.setPosition(workerLoc);
         }
+        map.invalidate();
     }
 
     private int getStatusColor(String status) {
@@ -210,6 +255,18 @@ public class TrackingActivity extends AppCompatActivity implements OnMapReadyCal
     }
 
     @Override
+    public void onResume() {
+        super.onResume();
+        map.onResume();
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        map.onPause();
+    }
+
+    @Override
     protected void onDestroy() {
         super.onDestroy();
         if (handler != null && updateTask != null) {
@@ -217,4 +274,3 @@ public class TrackingActivity extends AppCompatActivity implements OnMapReadyCal
         }
     }
 }
-

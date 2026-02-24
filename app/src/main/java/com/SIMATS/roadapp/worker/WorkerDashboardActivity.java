@@ -57,7 +57,17 @@ public class WorkerDashboardActivity extends AppCompatActivity {
         tvPendingBadge = findViewById(R.id.tvPendingBadge);
 
         tvName.setText(session.getUserName());
-        tvType.setText(session.getShopType().equals("mechanic") ? "Mechanic" : "Delivery Staff");
+        String shopType = session.getShopType();
+        String typeLabel;
+        switch (shopType) {
+            case "puncture_expert":    typeLabel = "Puncture Expert";    break;
+            case "battery_technician": typeLabel = "Battery Technician"; break;
+            case "towing_driver":      typeLabel = "Towing Driver";      break;
+            case "mechanic":           typeLabel = "Mechanic";           break;
+            case "delivery":           typeLabel = "Delivery Staff";     break;
+            default:                   typeLabel = shopType;             break;
+        }
+        tvType.setText(typeLabel);
 
         boolean isAvailable = session.isWorkerAvailable();
         switchOnline.setChecked(isAvailable);
@@ -93,9 +103,30 @@ public class WorkerDashboardActivity extends AppCompatActivity {
         loadDashboard();
         startLocationUpdates();
 
-        // Pending jobs card
+        // Pending jobs card (orange bar)
         findViewById(R.id.cardPendingJobs).setOnClickListener(v -> {
-            startActivity(new Intent(this, PendingJobsActivity.class));
+            Intent intent = new Intent(this, PendingJobsActivity.class);
+            intent.putExtra("filter_type", "pending");
+            startActivity(intent);
+        });
+
+        // Stats cards clicks
+        findViewById(R.id.cardStatsPending).setOnClickListener(v -> {
+            Intent intent = new Intent(this, PendingJobsActivity.class);
+            intent.putExtra("filter_type", "pending");
+            startActivity(intent);
+        });
+
+        findViewById(R.id.cardStatsActive).setOnClickListener(v -> {
+            Intent intent = new Intent(this, PendingJobsActivity.class);
+            intent.putExtra("filter_type", "active");
+            startActivity(intent);
+        });
+
+        findViewById(R.id.cardStatsCompleted).setOnClickListener(v -> {
+            Intent intent = new Intent(this, PendingJobsActivity.class);
+            intent.putExtra("filter_type", "completed");
+            startActivity(intent);
         });
     }
     

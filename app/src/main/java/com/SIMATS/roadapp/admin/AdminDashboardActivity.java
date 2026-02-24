@@ -15,7 +15,7 @@ import com.android.volley.toolbox.Volley;
 import org.json.JSONObject;
 
 public class AdminDashboardActivity extends AppCompatActivity {
-    private TextView tvMechanicOwners, tvSparePartOwners, tvPending, tvCustomers, tvOrders;
+    private TextView tvMechanicOwners, tvSparePartOwners, tvPending, tvCustomers, tvOrders, tvCommonShopsCount;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -30,6 +30,13 @@ public class AdminDashboardActivity extends AppCompatActivity {
         tvPending = findViewById(R.id.tvPending);
         tvCustomers = findViewById(R.id.tvCustomers);
         tvOrders = findViewById(R.id.tvOrders);
+        tvCommonShopsCount = findViewById(R.id.tvCommonShopsCount);
+
+        findViewById(R.id.cardCommonShopsStat).setOnClickListener(v -> {
+            Intent intent = new Intent(this, ManageCommonShopsActivity.class);
+            intent.putExtra("filter", "approved");
+            startActivity(intent);
+        });
 
         findViewById(R.id.cardMechanicOwners).setOnClickListener(v -> {
             Intent intent = new Intent(this, ManageOwnersActivity.class);
@@ -48,7 +55,7 @@ public class AdminDashboardActivity extends AppCompatActivity {
         findViewById(R.id.cardPending).setOnClickListener(v -> {
             new AlertDialog.Builder(this)
                 .setTitle("Pending Approvals")
-                .setItems(new String[]{"Pending Mechanic Owners", "Pending Spare Part Owners", "Pending Workers"}, (dialog, which) -> {
+                .setItems(new String[]{"Mechanic Owners", "Spare Part Owners", "Standard Workers", "Common Problem Shops"}, (dialog, which) -> {
                     Intent intent;
                     if (which == 0) {
                         intent = new Intent(this, ManageOwnersActivity.class);
@@ -60,8 +67,12 @@ public class AdminDashboardActivity extends AppCompatActivity {
                         intent.putExtra("filter", "pending");
                         intent.putExtra("type", "spare_parts");
                         startActivity(intent);
-                    } else {
+                    } else if (which == 2) {
                         intent = new Intent(this, ManageWorkersActivity.class);
+                        intent.putExtra("filter", "pending");
+                        startActivity(intent);
+                    } else {
+                        intent = new Intent(this, ManageCommonShopsActivity.class);
                         intent.putExtra("filter", "pending");
                         startActivity(intent);
                     }
@@ -90,6 +101,12 @@ public class AdminDashboardActivity extends AppCompatActivity {
         findViewById(R.id.cardManageWorkers).setOnClickListener(v -> {
             Intent intent = new Intent(this, ManageWorkersActivity.class);
             intent.putExtra("filter", "approved");
+            startActivity(intent);
+        });
+
+        findViewById(R.id.cardManageCommonShops).setOnClickListener(v -> {
+            Intent intent = new Intent(this, ManageCommonShopsActivity.class);
+            intent.putExtra("filter", "all");
             startActivity(intent);
         });
 
@@ -122,6 +139,7 @@ public class AdminDashboardActivity extends AppCompatActivity {
                             tvPending.setText(String.valueOf(data.optInt("pending_approvals", 0)));
                             tvCustomers.setText(String.valueOf(data.optInt("total_customers", 0)));
                             tvOrders.setText(String.valueOf(data.optInt("total_orders", 0)));
+                            tvCommonShopsCount.setText(String.valueOf(data.optInt("common_problem_workers", 0)));
                         } else {
                             Toast.makeText(this, json.getString("message"), Toast.LENGTH_SHORT).show();
                         }

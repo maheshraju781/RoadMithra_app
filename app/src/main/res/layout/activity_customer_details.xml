@@ -8,7 +8,7 @@
 
     <LinearLayout android:layout_width="match_parent" android:layout_height="56dp" android:background="@color/colorWhite" android:elevation="4dp" android:gravity="center_vertical" android:paddingHorizontal="8dp">
         <ImageView android:id="@+id/btnBack" android:layout_width="40dp" android:layout_height="40dp" android:padding="8dp" android:src="@drawable/ic_back" />
-        <TextView android:id="@+id/tvTitle" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Job Details" android:textColor="@color/colorTextPrimary" android:textSize="18sp" android:textStyle="bold" android:layout_marginStart="8dp" />
+        <TextView android:id="@+id/tvTitle" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Order Details" android:textColor="@color/colorTextPrimary" android:textSize="18sp" android:textStyle="bold" android:layout_marginStart="8dp" />
     </LinearLayout>
 
     <ScrollView android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1">
@@ -28,13 +28,26 @@
                     <TextView android:id="@+id/tvCustomerName" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Customer Name" android:textColor="@color/colorTextPrimary" android:textSize="18sp" android:textStyle="bold" />
                     <TextView android:id="@+id/tvCustomerPhone" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Phone: 1234567890" android:textColor="@color/colorTextSecondary" />
                     
-                    <Button android:id="@+id/btnCallCustomer" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:text="Call Customer" android:backgroundTint="@color/colorGreen" android:textAllCaps="false" />
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" android:orientation="horizontal">
+                        <Button android:id="@+id/btnCallCustomer" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginEnd="8dp" android:text="Call" android:backgroundTint="@color/colorGreen" android:textAllCaps="false" />
+                        <Button android:id="@+id/btnNavigateCustomer" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="Navigate" android:backgroundTint="@color/colorBlue" android:textAllCaps="false" />
+                    </LinearLayout>
+                </LinearLayout>
+            </androidx.cardview.widget.CardView>
+
+            <!-- Media Section (Customer Uploaded Photos/Videos) -->
+            <androidx.cardview.widget.CardView android:id="@+id/cardMedia" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="16dp" app:cardCornerRadius="12dp" app:cardElevation="2dp" android:visibility="gone">
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="16dp">
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Customer Uploaded Media" android:textColor="@color/colorTextPrimary" android:textStyle="bold" android:layout_marginBottom="8dp"/>
+                    <HorizontalScrollView android:layout_width="match_parent" android:layout_height="wrap_content">
+                        <LinearLayout android:id="@+id/layoutMediaContainer" android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" />
+                    </HorizontalScrollView>
                 </LinearLayout>
             </androidx.cardview.widget.CardView>
 
             <!-- Map View (Hidden if Status is 'assigned') -->
             <androidx.cardview.widget.CardView android:id="@+id/cardMap" android:layout_width="match_parent" android:layout_height="300dp" android:layout_marginTop="16dp" app:cardCornerRadius="12dp" app:cardElevation="2dp" android:visibility="gone">
-                <androidx.fragment.app.FragmentContainerView android:id="@+id/mapFragment" android:name="com.google.android.gms.maps.SupportMapFragment" android:layout_width="match_parent" android:layout_height="match_parent" />
+                <org.osmdroid.views.MapView android:id="@+id/mapFragment" android:layout_width="match_parent" android:layout_height="match_parent" />
             </androidx.cardview.widget.CardView>
 
             <!-- Action Buttons -->

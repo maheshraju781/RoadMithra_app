@@ -24,12 +24,20 @@ public class PaymentMethodActivity extends AppCompatActivity {
         TextView tvAmount = findViewById(R.id.tvAmount);
         TextView tvTotalPayable = findViewById(R.id.tvTotalPayable);
 
-        int count = CartManager.getInstance().getCount();
-        double amount = CartManager.getInstance().getTotalAmount();
+        double amount = getIntent().getDoubleExtra("amount", -1);
+        int count = 1;
         
-        tvItemCount.setText("Items (" + count + ")");
+        if (amount < 0) {
+            // Fallback to cart if no amount extra (spare parts flow)
+            count = CartManager.getInstance().getCount();
+            amount = CartManager.getInstance().getTotalAmount();
+        }
+        
+        tvItemCount.setText(getIntent().hasExtra("service_name") ? getIntent().getStringExtra("service_name") : "Items (" + count + ")");
         tvAmount.setText("₹" + (int)amount);
-        tvTotalPayable.setText("₹" + (int)(amount + 50));
+        tvTotalPayable.setText("₹" + (int)(amount + (amount > 0 ? 0 : 50))); // No delivery fee for mobile services usually, or keep 50 if needed
+        
+        final double finalAmount = amount;
 
         rbOnline.setChecked(true);
         rbScanner.setChecked(false);
@@ -61,7 +69,9 @@ public class PaymentMethodActivity extends AppCompatActivity {
         findViewById(R.id.btnContinue).setOnClickListener(v -> {
             Intent intent = new Intent(this, PaymentConfirmationActivity.class);
             intent.putExtra("payment_method", selectedMethod);
-            intent.putExtra("total_amount", amount + 50);
+            intent.putExtra("total_amount", finalAmount);
+            intent.putExtra("booking_id", getIntent().getIntExtra("booking_id", 0));
+            intent.putExtra("problem_type", getIntent().getStringExtra("problem_type"));
             intent.putExtra("latitude", getIntent().getDoubleExtra("latitude", 0));
             intent.putExtra("longitude", getIntent().getDoubleExtra("longitude", 0));
             intent.putExtra("address", getIntent().getStringExtra("address"));

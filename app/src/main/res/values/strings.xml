@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">RoadHelp</string>
+    <string name="app_name">Road Mithra</string>
     <string name="select_role">Select your role to continue</string>
     <string name="customer">Customer</string>
     <string name="customer_desc">Book mechanics &amp; buy spare parts</string>

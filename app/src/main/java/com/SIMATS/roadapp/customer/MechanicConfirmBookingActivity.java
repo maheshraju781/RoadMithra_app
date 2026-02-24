@@ -13,6 +13,11 @@ import com.SIMATS.roadapp.SessionManager;
 import com.SIMATS.roadapp.network.VolleySingleton;
 import com.android.volley.Request;
 import com.android.volley.toolbox.StringRequest;
+import com.SIMATS.roadapp.network.MediaUploadHelper;
+import android.net.Uri;
+import java.util.ArrayList;
+import java.util.List;
+import org.json.JSONArray;
 import org.json.JSONObject;
 import java.util.HashMap;
 import java.util.Map;
@@ -48,6 +53,33 @@ public class MechanicConfirmBookingActivity extends AppCompatActivity {
     }
 
     private void confirmBooking() {
+        ArrayList<String> imageStrings = getIntent().getStringArrayListExtra("selected_images");
+        if (imageStrings != null && !imageStrings.isEmpty()) {
+            progressBar.setVisibility(View.VISIBLE);
+            List<Uri> uris = new ArrayList<>();
+            for (String s : imageStrings) uris.add(Uri.parse(s));
+
+            MediaUploadHelper.uploadMedia(this, uris, new MediaUploadHelper.UploadCallback() {
+                @Override
+                public void onSuccess(List<String> urls) {
+                    sendBookingRequest(urls);
+                }
+
+                @Override
+                public void onFailure(String error) {
+                    progressBar.setVisibility(View.GONE);
+                    Toast.makeText(MechanicConfirmBookingActivity.this, "Media upload failed: " + error, Toast.LENGTH_SHORT).show();
+                    // Still try to book or stop? The user might want to book anyway. 
+                    // Let's stop to be safe or ask. For now, let's just proceed with empty list as fallback or stop.
+                    // User said "if I upload it should display", so upload is important.
+                }
+            });
+        } else {
+            sendBookingRequest(new ArrayList<>());
+        }
+    }
+
+    private void sendBookingRequest(List<String> mediaUrls) {
         progressBar.setVisibility(View.VISIBLE);
         SessionManager session = new SessionManager(this);
         
@@ -101,8 +133,8 @@ public class MechanicConfirmBookingActivity extends AppCompatActivity {
                 params.put("customer_name", session.getUserName());
                 params.put("customer_phone", session.getUserPhone());
                 params.put("problem_unknown", getIntent().getBooleanExtra("problem_unknown", false) ? "1" : "0");
-                params.put("photos", "[]"); 
-                params.put("videos", "[]"); 
+                params.put("photos", new JSONArray(mediaUrls).toString()); 
+                params.put("videos", "[]"); // For now treating all as photos/media in one list or detect later
                 return params;
             }
         };

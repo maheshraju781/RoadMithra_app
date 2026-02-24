@@ -45,7 +45,58 @@ public class PaymentConfirmationActivity extends AppCompatActivity {
         tvAddr.setText(address != null ? address : "No address provided");
 
         findViewById(R.id.btnBack).setOnClickListener(v -> finish());
-        findViewById(R.id.btnConfirm).setOnClickListener(v -> placeOrder());
+        findViewById(R.id.btnConfirm).setOnClickListener(v -> {
+            if (getIntent().getIntExtra("booking_id", 0) > 0) {
+                confirmServicePayment();
+            } else {
+                placeOrder();
+            }
+        });
+    }
+
+    private void confirmServicePayment() {
+        progressBar.setVisibility(View.VISIBLE);
+        int bookingId = getIntent().getIntExtra("booking_id", 0);
+        SessionManager session = new SessionManager(this);
+
+        StringRequest request = new StringRequest(Request.Method.POST, AppConfig.CONFIRM_SERVICE_PAYMENT,
+                response -> {
+                    progressBar.setVisibility(View.GONE);
+                    try {
+                        JSONObject json = new JSONObject(response);
+                        if (json.getBoolean("success")) {
+                            Toast.makeText(this, "Order Confirmed!", Toast.LENGTH_SHORT).show();
+                            
+                            // Go to tracking if it was a booking
+                            Intent intent = new Intent(this, MechanicTrackingActivity.class);
+                            intent.putExtra("booking_id", bookingId);
+                            intent.putExtra("customer_lat", lat);
+                            intent.putExtra("customer_lng", lng);
+                            startActivity(intent);
+                            finish();
+                        } else {
+                            Toast.makeText(this, json.getString("message"), Toast.LENGTH_SHORT).show();
+                        }
+                    } catch (Exception e) {
+                        Toast.makeText(this, "Process error after success", Toast.LENGTH_SHORT).show();
+                    }
+                },
+                error -> {
+                    progressBar.setVisibility(View.GONE);
+                    Toast.makeText(this, "Network Error", Toast.LENGTH_SHORT).show();
+                }) {
+            @Override
+            protected Map<String, String> getParams() {
+                Map<String, String> params = new HashMap<>();
+                params.put("booking_id", String.valueOf(bookingId));
+                params.put("customer_id", String.valueOf(session.getUserId()));
+                params.put("payment_method", paymentMethod);
+                params.put("amount", String.valueOf(totalAmount));
+                return params;
+            }
+        };
+        request.setRetryPolicy(VolleySingleton.getDefaultRetryPolicy());
+        VolleySingleton.getInstance(this).addToRequestQueue(request);
     }
 
     private void placeOrder() {

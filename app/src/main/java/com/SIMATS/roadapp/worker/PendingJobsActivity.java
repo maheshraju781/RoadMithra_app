@@ -26,6 +26,7 @@ public class PendingJobsActivity extends AppCompatActivity {
     private JobAdapter adapter;
     private List<JSONObject> jobList = new ArrayList<>();
     private SessionManager session;
+    private String filterType = "pending";
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -33,8 +34,14 @@ public class PendingJobsActivity extends AppCompatActivity {
         setContentView(R.layout.activity_generic_list);
 
         session = new SessionManager(this);
+        filterType = getIntent().getStringExtra("filter_type");
+        if (filterType == null) filterType = "pending";
 
-        ((TextView) findViewById(R.id.tvTitle)).setText("Pending Requests");
+        String title = "Pending Requests";
+        if ("active".equals(filterType)) title = "Active Jobs";
+        else if ("completed".equals(filterType)) title = "Completed Jobs";
+        ((TextView) findViewById(R.id.tvTitle)).setText(title);
+
         findViewById(R.id.btnBack).setOnClickListener(v -> finish());
 
         recyclerView = findViewById(R.id.rvItems);
@@ -52,7 +59,7 @@ public class PendingJobsActivity extends AppCompatActivity {
     }
 
     private void loadPendingJobs() {
-        String url = AppConfig.WORKER_API + "?action=get_jobs&type=pending&worker_id=" + session.getUserId();
+        String url = AppConfig.WORKER_API + "?action=get_jobs&type=" + filterType + "&worker_id=" + session.getUserId();
         ProgressBar pb = findViewById(R.id.progressBar);
         pb.setVisibility(View.VISIBLE);
 
@@ -69,7 +76,10 @@ public class PendingJobsActivity extends AppCompatActivity {
                             }
                             if (jobList.isEmpty()) {
                                 findViewById(R.id.tvEmpty).setVisibility(View.VISIBLE);
-                                ((TextView) findViewById(R.id.tvEmpty)).setText("No pending requests right now");
+                                String emptyMsg = "No pending requests right now";
+                                if ("active".equals(filterType)) emptyMsg = "No active jobs";
+                                else if ("completed".equals(filterType)) emptyMsg = "No completed jobs yet";
+                                ((TextView) findViewById(R.id.tvEmpty)).setText(emptyMsg);
                             } else {
                                 findViewById(R.id.tvEmpty).setVisibility(View.GONE);
                                 adapter.notifyDataSetChanged();
@@ -116,6 +126,7 @@ public class PendingJobsActivity extends AppCompatActivity {
                         intent.putExtra("is_booking", isService);
                         intent.putExtra("booking_table", bookingTable);
                         intent.putExtra("status", job.optString("status", "assigned"));
+                        intent.putExtra("customer_id", job.getInt("customer_id"));
                         intent.putExtra("lat", job.optDouble("customer_lat", 0));
                         intent.putExtra("lng", job.optDouble("customer_lng", 0));
                         intent.putExtra("name", job.optString("customer_name", "Unknown"));
@@ -127,6 +138,8 @@ public class PendingJobsActivity extends AppCompatActivity {
                         }
                         intent.putExtra("title", serviceName);
                         intent.putExtra("vehicle_type", job.optString("vehicle_type", "N/A"));
+                        intent.putExtra("photos", job.optString("photos", "[]"));
+                        intent.putExtra("videos", job.optString("videos", "[]"));
                         startActivity(intent);
                     } catch (Exception e) {
                         e.printStackTrace();

@@ -127,9 +127,9 @@ public class CustomerDashboardActivity extends AppCompatActivity {
     private void openCommonProblem(String type) {
         switch (type) {
             case "puncture":
-                // Puncture: ask vehicle type, then find nearby puncture experts
                 showVehicleTypeDialog(vehicleType -> {
-                    Intent intent = new Intent(this, NearbyWorkersActivity.class);
+                    Intent intent = new Intent(this, LocationSelectionActivity.class);
+                    intent.putExtra("service_type", "worker");
                     intent.putExtra("worker_type", "puncture_expert");
                     intent.putExtra("problem_type", "puncture");
                     intent.putExtra("vehicle_type", vehicleType);
@@ -137,15 +137,15 @@ public class CustomerDashboardActivity extends AppCompatActivity {
                 });
                 break;
             case "battery":
-                // Battery: go directly to nearby battery technicians (then show shop/details + payment)
-                Intent batteryIntent = new Intent(this, NearbyWorkersActivity.class);
+                Intent batteryIntent = new Intent(this, LocationSelectionActivity.class);
+                batteryIntent.putExtra("service_type", "worker");
                 batteryIntent.putExtra("worker_type", "battery_technician");
                 batteryIntent.putExtra("problem_type", "battery");
                 startActivity(batteryIntent);
                 break;
             case "towing":
-                // Towing: go directly to nearby towing drivers (confirm booking)
-                Intent towingIntent = new Intent(this, NearbyWorkersActivity.class);
+                Intent towingIntent = new Intent(this, LocationSelectionActivity.class);
+                towingIntent.putExtra("service_type", "worker");
                 towingIntent.putExtra("worker_type", "towing_driver");
                 towingIntent.putExtra("problem_type", "towing");
                 startActivity(towingIntent);

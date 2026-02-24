@@ -7,31 +7,35 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.CountDownTimer;
+import android.preference.PreferenceManager;
 import android.view.View;
 import android.widget.Button;
 import android.widget.TextView;
 import android.widget.Toast;
-import androidx.annotation.NonNull;
+
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.app.ActivityCompat;
+
 import com.SIMATS.roadapp.R;
 import com.SIMATS.roadapp.network.AppConfig;
 import com.SIMATS.roadapp.network.VolleySingleton;
 import com.android.volley.Request;
 import com.android.volley.toolbox.JsonObjectRequest;
-import com.google.android.gms.maps.CameraUpdateFactory;
-import com.google.android.gms.maps.GoogleMap;
-import com.google.android.gms.maps.OnMapReadyCallback;
-import com.google.android.gms.maps.SupportMapFragment;
-import com.google.android.gms.maps.model.BitmapDescriptorFactory;
-import com.google.android.gms.maps.model.LatLng;
-import com.google.android.gms.maps.model.Marker;
-import com.google.android.gms.maps.model.MarkerOptions;
+
 import org.json.JSONObject;
+import org.osmdroid.api.IMapController;
+import org.osmdroid.config.Configuration;
+import org.osmdroid.tileprovider.tilesource.TileSourceFactory;
+import org.osmdroid.util.GeoPoint;
+import org.osmdroid.views.MapView;
+import org.osmdroid.views.overlay.Marker;
 
-public class MechanicTrackingActivity extends AppCompatActivity implements OnMapReadyCallback {
+import java.util.ArrayList;
 
-    private GoogleMap gMap;
+public class MechanicTrackingActivity extends AppCompatActivity {
+
+    private MapView map;
+    private IMapController mapController;
     private Marker mechanicMarker, customerMarker;
     private CountDownTimer countDownTimer;
 
@@ -55,6 +59,9 @@ public class MechanicTrackingActivity extends AppCompatActivity implements OnMap
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        
+        // OSMDroid configuration
+        Configuration.getInstance().load(this, PreferenceManager.getDefaultSharedPreferences(this));
         setContentView(R.layout.activity_mechanic_tracking);
 
         bookingId   = getIntent().getIntExtra("booking_id", 0);
@@ -115,9 +122,23 @@ public class MechanicTrackingActivity extends AppCompatActivity implements OnMap
         });
 
         // Map
-        SupportMapFragment mapFragment = (SupportMapFragment) getSupportFragmentManager().findFragmentById(R.id.mapFragment);
-        if (mapFragment != null) {
-            mapFragment.getMapAsync(this);
+        map = findViewById(R.id.mapFragment);
+        map.setTileSource(TileSourceFactory.MAPNIK);
+        map.setMultiTouchControls(true);
+        mapController = map.getController();
+        mapController.setZoom(14.0);
+
+        locationHelper = new com.SIMATS.roadapp.LocationHelper(this);
+
+        // Show customer location
+        if (customerLat != 0 && customerLng != 0) {
+            GeoPoint customerPos = new GeoPoint(customerLat, customerLng);
+            customerMarker = new Marker(map);
+            customerMarker.setPosition(customerPos);
+            customerMarker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
+            customerMarker.setTitle("You");
+            map.getOverlays().add(customerMarker);
+            mapController.setCenter(customerPos);
         }
 
         // Start simulated arrival countdown (15 min default, will update with real data)
@@ -127,15 +148,53 @@ public class MechanicTrackingActivity extends AppCompatActivity implements OnMap
         startPolling();
     }
 
+    private com.SIMATS.roadapp.LocationHelper locationHelper;
+
     private void startPolling() {
         pollRunnable = new Runnable() {
             @Override
             public void run() {
                 fetchBookingStatus();
+                updateCustomerLocation();
                 pollHandler.postDelayed(this, POLL_INTERVAL);
             }
         };
         pollHandler.post(pollRunnable);
+    }
+
+    private void updateCustomerLocation() {
+        if (locationHelper.hasLocationPermission()) {
+            locationHelper.getCurrentLocation(new com.SIMATS.roadapp.LocationHelper.LocationListener() {
+                @Override
+                public void onLocationReceived(double lat, double lng, String address) {
+                    updateCustomerLocationOnServer(lat, lng);
+                    if (customerMarker != null) {
+                        customerMarker.setPosition(new GeoPoint(lat, lng));
+                        map.invalidate();
+                    }
+                }
+                @Override public void onLocationError(String error) {}
+            });
+        }
+    }
+
+    private void updateCustomerLocationOnServer(double lat, double lng) {
+        String url = AppConfig.CUSTOMER_UPDATE_LOCATION;
+        com.SIMATS.roadapp.SessionManager session = new com.SIMATS.roadapp.SessionManager(this);
+        int customerId = session.getUserId();
+        
+        com.android.volley.toolbox.StringRequest request = new com.android.volley.toolbox.StringRequest(Request.Method.POST, url,
+                response -> {}, error -> {}) {
+            @Override
+            protected java.util.Map<String, String> getParams() {
+                java.util.HashMap<String, String> params = new java.util.HashMap<>();
+                params.put("customer_id", String.valueOf(customerId));
+                params.put("latitude", String.valueOf(lat));
+                params.put("longitude", String.valueOf(lng));
+                return params;
+            }
+        };
+        VolleySingleton.getInstance(this).addToRequestQueue(request);
     }
 
     private void fetchBookingStatus() {
@@ -150,13 +209,14 @@ public class MechanicTrackingActivity extends AppCompatActivity implements OnMap
                             mechanicName  = data.optString("mechanic_name", "Mechanic");
                             mechanicPhone = data.optString("mechanic_phone", "");
                             String status = data.optString("status", "accepted");
+                            String shopName = data.optString("shop_name", "Independent");
                             mechanicLat   = data.optDouble("mechanic_lat", 0);
                             mechanicLng   = data.optDouble("mechanic_lng", 0);
 
                             runOnUiThread(() -> {
                                 tvMechanicName.setText(mechanicName);
                                 tvMechanicRating.setText("4.8");
-                                tvReviewCount.setText("(Service Partner)");
+                                tvReviewCount.setText(shopName);
                                 updateStatus(status);
                                 updateMechanicMarker();
                             });
@@ -194,9 +254,14 @@ public class MechanicTrackingActivity extends AppCompatActivity implements OnMap
         switch (status.toLowerCase()) {
             case "pending":
             case "accepted_by_owner":
-                // Still waiting for a mechanic worker to be assigned
-                tvMechanicName.setText("Searching for mechanic...");
-                tvReviewCount.setText("(Pending Assignment)");
+                // If worker_id is assigned (which it is for common problems), show waiting message
+                if (mechanicName != null && !mechanicName.equalsIgnoreCase("Mechanic")) {
+                    tvMechanicName.setText(mechanicName + " notified! Waiting for acceptance...");
+                    tvReviewCount.setText("(Waiting for confirmation)");
+                } else {
+                    tvMechanicName.setText("Searching for mechanic...");
+                    tvReviewCount.setText("(Pending Assignment)");
+                }
                 break;
 
             case "in_progress":
@@ -247,16 +312,31 @@ public class MechanicTrackingActivity extends AppCompatActivity implements OnMap
     }
 
     private void updateMechanicMarker() {
-        if (gMap == null || mechanicLat == 0 || mechanicLng == 0) return;
-        LatLng mechPos = new LatLng(mechanicLat, mechanicLng);
-        if (mechanicMarker != null) {
-            mechanicMarker.setPosition(mechPos);
-        } else {
-            mechanicMarker = gMap.addMarker(new MarkerOptions()
-                    .position(mechPos)
-                    .title("Mechanic")
-                    .icon(BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_VIOLET)));
+        if (map == null || mechanicLat == 0 || mechanicLng == 0) return;
+        GeoPoint mechPos = new GeoPoint(mechanicLat, mechanicLng);
+        
+        if (mechanicMarker == null) {
+            mechanicMarker = new Marker(map);
+            mechanicMarker.setTitle("Mechanic");
+            mechanicMarker.setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM);
+            map.getOverlays().add(mechanicMarker);
         }
+        mechanicMarker.setPosition(mechPos);
+
+        // Zoom to fit both
+        if (customerLat != 0 && customerLng != 0) {
+            ArrayList<GeoPoint> points = new ArrayList<>();
+            points.add(new GeoPoint(customerLat, customerLng));
+            points.add(mechPos);
+            
+            // Simple approach: center and zoom such that both are visible
+            // OSMDroid doesn't have a direct "newLatLngBounds" equivalent that works exactly like Google's in one call easily without a layout listener
+            // but we can at least center it.
+            mapController.animateTo(mechPos);
+        } else {
+            mapController.animateTo(mechPos);
+        }
+        map.invalidate();
     }
 
     private void startArrivalCountdown(long millis) {
@@ -276,20 +356,15 @@ public class MechanicTrackingActivity extends AppCompatActivity implements OnMap
     }
 
     @Override
-    public void onMapReady(@NonNull GoogleMap googleMap) {
-        gMap = googleMap;
-        gMap.getUiSettings().setZoomControlsEnabled(true);
-        gMap.getUiSettings().setMyLocationButtonEnabled(false);
+    public void onResume() {
+        super.onResume();
+        map.onResume();
+    }
 
-        // Show customer location
-        if (customerLat != 0 && customerLng != 0) {
-            LatLng customerPos = new LatLng(customerLat, customerLng);
-            customerMarker = gMap.addMarker(new MarkerOptions()
-                    .position(customerPos)
-                    .title("You")
-                    .icon(BitmapDescriptorFactory.defaultMarker(BitmapDescriptorFactory.HUE_AZURE)));
-            gMap.moveCamera(CameraUpdateFactory.newLatLngZoom(customerPos, 14f));
-        }
+    @Override
+    public void onPause() {
+        super.onPause();
+        map.onPause();
     }
 
     @Override
